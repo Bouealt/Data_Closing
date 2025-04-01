@@ -1,0 +1,106 @@
+{
+    "name": "DataClosing Env",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": "..",
+        "args": {
+            "DEBIAN_VERSION": "12.9",
+            "DEBIAN_NAME": "bookworm",
+            "PYTHON_VERSION": "3.11.10"
+        }
+    },
+    "postCreateCommand": {
+        "pip": [
+            "sudo",
+            "/usr/local/bin/pip",
+            "install",
+            "-i",
+            "https://mirrors.aliyun.com/pypi/simple/",
+            "-r",
+            "${containerWorkspaceFolder}/requirements.txt"
+        ]
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                // UI
+                "miguelsolorio.fluent-icons", // product 图标
+                "chadalen.vscode-jetbrains-icon-theme", // icon 图标
+                "GerryThemes.GerryThemes", // Gerry 主题
+                "IBM.output-colorizer", // cmake 编译着色
+                "k--kato.intellij-idea-keybindings", // Jetbrains 按键绑定
+                // 一般工具
+                "mhutchie.git-graph", // git graph
+                "huizhou.githd", // git diff 对比
+                "vector-of-bool.gitflow", // git flow 支持
+                "wayou.vscode-todo-highlight", // 高亮 todo
+                "mkxml.vscode-filesize", // 状态栏显示文件大小
+                "usernamehw.errorlens", // 使警告/错误更加显眼
+                "streetsidesoftware.code-spell-checker", // 拼写检查
+                "streetsidesoftware.code-spell-checker-german",
+                "tamasfe.even-better-toml", // toml 文件支持
+                "alefragnani.Bookmarks", // 书签支持
+                "deerawan.vscode-dash", // 文档搜索工具（需要安装 Dash / Zeal）
+                // Python
+                "ms-python.python", // Python 支持
+                "ms-python.vscode-pylance", // Python 支持
+                "ms-python.debugpy",
+                "njpwerner.autodocstring",
+                "donjayamanne.python-environment-manager",
+                "samuelcolvin.jinjahtml",
+                "njqdev.vscode-python-typehint",
+                "076923.python-image-preview",
+                "cstrap.flask-snippets",
+                "ms-python.black-formatter",
+                "redhat.vscode-yaml"
+            ],
+            "settings": {
+                // 通用配置
+                "cSpell.language": "en,de",
+                "editor.tabSize": 2,
+                "editor.formatOnSave": true,
+                "editor.semanticHighlighting.enabled": true,
+                "editor.quickSuggestions": {
+                    "other": "on",
+                    "comments": "off",
+                    "strings": "on"
+                },
+                "editor.fontFamily": "\"'Monaspace Neon', monospace\", 'Fira Code', Monaco, 'Courier New', monospace, Menlo",
+                "editor.fontLigatures": true,
+                "editor.suggest.filterGraceful": true,
+                "editor.inlineSuggest.enabled": true,
+                "editor.inlineSuggest.showToolbar": "always",
+                "editor.suggest.localityBonus": true,
+                "editor.suggest.preview": true,
+                "workbench.colorTheme": "Gerry Dark",
+                "workbench.iconTheme": "vscode-jetbrains-icon-theme-2023-dark",
+                "workbench.productIconTheme": "fluent-icons",
+                "debug.inlineValues": "on",
+                // Copilot 配置
+                "github.copilot.nextEditSuggestions.enabled": false,
+                "github.copilot.chat.localeOverride": "zh-CN",
+                "github.copilot.chat.scopeSelection": true,
+                "github.copilot.chat.codesearch.enabled": true,
+                "github.copilot.chat.agent.thinkingTool": true,
+                "github.copilot.chat.generateTests.codeLens": true,
+                "github.copilot.chat.search.semanticTextResults": true,
+                // Python 配置
+                "python.analysis.typeCheckingMode": "standard",
+                "python.analysis.autoImportCompletions": true,
+                "python.languageServer": "Default",
+                "python.analysis.autoFormatStrings": true,
+                "python.analysis.completeFunctionParens": true,
+                "python.analysis.inlayHints.functionReturnTypes": true,
+                "python.analysis.inlayHints.pytestParameters": true,
+                "python.analysis.inlayHints.variableTypes": true,
+                "python.analysis.typeEvaluation.enableReachabilityAnalysis": true,
+                "python.analysis.importFormat": "relative",
+                "debugpy.showPythonInlineValues": true,
+                "[python]": {
+                    "editor.defaultFormatter": "ms-python.black-formatter",
+                    "editor.formatOnSave": true
+                }
+            }
+        }
+    }
+}
