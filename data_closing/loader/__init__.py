@@ -1,4 +1,7 @@
-from .simple_loader import SimpleLoader
+from . import parser
+from . import decoder
+from .simple_loader import SimpleVideoLoader
 
-
-__all__ = ["SimpleLoader"]
+__all__ = [
+    "SimpleVideoLoader",
+]

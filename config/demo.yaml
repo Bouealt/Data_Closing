@@ -1,21 +1,14 @@
-runner:
-  type: "SimpleRunner"
-  video_loader:
-    __type__: "SimpleVideoLoader"
-    directory: "data/demo"
-    enable_deduplicate: true
-    enable_validate: true
-    header_parser:
-      __type__: "AEBHeaderParser"
-  filters:
-    - __type__: "PedestrianCrossing"
-      param1: 1
-    - __type__: "CutInOut"
-      param1: 1
-    - __type__: "SuddenBraking"
-      param1: 1
-    - __type__: "RadarPointMissing"
-      param1: 2
-  saver:
-    __type__: "SimpleSaver"
-    directory: "data/demo_output"
+__type__: "SimpleRunner"
+video_loader:
+  __type__: "SimpleVideoLoader"
+  directory: "data/demo"
+  enable_deduplicate: true
+  enable_validate: true
+  header_parser:
+    __type__: "AEBHeaderParser"
+filters:
+  - __type__: "PedestrianCrossing"
+    threshold: 0.6
+saver:
+  __type__: "SimpleSaver"
+  directory: "data/demo_output"

@@ -1,3 +1,7 @@
 PyYAML>=4.0.0
 opencv-contrib-python-headless>=4.4,<5.0
 Cython>=3.0.0
+PyAV>=10.0.0<15.0.0
+tqdm>4.0.0<5.0.0
+pytest>=7.4.0
+bitstruct>=8.0.0

@@ -1,212 +1,369 @@
-from typing import Dict, Any, Type, Optional, Union, List, Callable
-import yaml  # type: ignore
+# Source: https://github.com/open-mmlab/mmcv/blob/master/mmcv/utils/registry.py
+# Copyright (c) OpenMMLab. All rights reserved.
 import inspect
+import warnings
+from functools import partial
+from typing import Any, Dict, Optional
 
 
 class Registry:
+    """A registry to map strings to classes or functions.
+
+    Registered object could be built from registry. Meanwhile, registered
+    functions could be called from registry.
+
+    Example:
+        >>> MODELS = Registry('models')
+        >>> @MODELS.register_module()
+        >>> class ResNet:
+        >>>     pass
+        >>> resnet = MODELS.build(dict(type='ResNet'))
+        >>> @MODELS.register_module()
+        >>> def resnet50():
+        >>>     pass
+        >>> resnet = MODELS.build(dict(type='resnet50'))
+
+    Please refer to
+    https://mmcv.readthedocs.io/en/latest/understand_mmcv/registry.html for
+    advanced usage.
+
+    Args:
+        name (str): Registry name.
+        build_func(func, optional): Build function to construct instance from
+            Registry, func:`build_from_cfg` is used if neither ``parent`` or
+            ``build_func`` is specified. If ``parent`` is specified and
+            ``build_func`` is not given,  ``build_func`` will be inherited
+            from ``parent``. Default: None.
+        parent (Registry, optional): Parent registry. The class registered in
+            children registry could be built from parent. Default: None.
+        scope (str, optional): The scope of registry. It is the key to search
+            for children registry. If not specified, scope will be the name of
+            the package where class is defined, e.g. mmdet, mmcls, mmseg.
+            Default: None.
     """
-    注册表类，用于管理和构建模块。
 
-    属性:
-        _name (str): 注册表的名称。
-        _module_dict (Dict[str, Type]): 存储模块名称和模块类的字典。
-    """
-
-    def __init__(self, name: str):
-        """
-        初始化注册表。
-
-        参数:
-            name (str): 注册表的名称。
-        """
+    def __init__(self, name, build_func=None, parent=None, scope=None):
         self._name = name
-        self._module_dict: Dict[str, Type] = {}
+        self._module_dict = dict()
+        self._children = dict()
+        self._scope = self.infer_scope() if scope is None else scope
 
-    def __len__(self) -> int:
-        """
-        返回注册表中模块的数量。
+        # self.build_func will be set with the following priority:
+        # 1. build_func
+        # 2. parent.build_func
+        # 3. build_from_cfg
+        if build_func is None:
+            if parent is not None:
+                self.build_func = parent.build_func
+            else:
+                self.build_func = build_from_cfg
+        else:
+            self.build_func = build_func
+        if parent is not None:
+            assert isinstance(parent, Registry)
+            parent._add_children(self)
+            self.parent = parent
+        else:
+            self.parent = None
 
-        返回:
-            int: 模块数量。
-        """
+    def __len__(self):
         return len(self._module_dict)
 
-    def __contains__(self, key: str) -> bool:
-        """
-        检查模块是否在注册表中。
+    def __contains__(self, key):
+        return self.get(key) is not None
 
-        参数:
-            key (str): 模块名称。
-
-        返回:
-            bool: 如果模块存在则返回 True，否则返回 False。
-        """
-        return key in self._module_dict
-
-    def __repr__(self) -> str:
-        """
-        返回注册表的字符串表示形式。
-
-        返回:
-            str: 注册表的字符串表示。
-        """
-        format_str = f"{self._name} Registry with {len(self)} modules: \n"
-        for name, module_class in self._module_dict.items():
-            format_str += (
-                f"  - {name}: {module_class.__module__}.{module_class.__name__}\n"
-            )
+    def __repr__(self):
+        format_str = (
+            self.__class__.__name__ + f"(name={self._name}, "
+            f"items={self._module_dict})"
+        )
         return format_str
 
-    @property
-    def name(self) -> str:
-        """
-        获取注册表的名称。
+    @staticmethod
+    def infer_scope():
+        """Infer the scope of registry.
 
-        返回:
-            str: 注册表名称。
+        The name of the package where registry is defined will be returned.
+
+        Example:
+            >>> # in mmdet/models/backbone/resnet.py
+            >>> MODELS = Registry('models')
+            >>> @MODELS.register_module()
+            >>> class ResNet:
+            >>>     pass
+            The scope of ``ResNet`` will be ``mmdet``.
+
+        Returns:
+            str: The inferred scope name.
         """
+        # We access the caller using inspect.currentframe() instead of
+        # inspect.stack() for performance reasons. See details in PR #1844
+        frame = inspect.currentframe()
+        # get the frame where `infer_scope()` is called
+        infer_scope_caller = frame.f_back.f_back  # type: ignore
+        filename = inspect.getmodule(infer_scope_caller).__name__  # type: ignore
+        split_filename = filename.split(".")
+        return split_filename[0]
+
+    @staticmethod
+    def split_scope_key(key):
+        """Split scope and key.
+
+        The first scope will be split from key.
+
+        Examples:
+            >>> Registry.split_scope_key('mmdet.ResNet')
+            'mmdet', 'ResNet'
+            >>> Registry.split_scope_key('ResNet')
+            None, 'ResNet'
+
+        Return:
+            tuple[str | None, str]: The former element is the first scope of
+            the key, which can be ``None``. The latter is the remaining key.
+        """
+        split_index = key.find(".")
+        if split_index != -1:
+            return key[:split_index], key[split_index + 1 :]
+        else:
+            return None, key
+
+    @property
+    def name(self):
         return self._name
 
     @property
-    def module_dict(self) -> Dict[str, Type]:
-        """
-        获取注册表中的模块字典。
+    def scope(self):
+        return self._scope
 
-        返回:
-            Dict[str, Type]: 模块字典。
-        """
+    @property
+    def module_dict(self):
         return self._module_dict
 
-    def get(self, key: str) -> Type:
+    @property
+    def children(self):
+        return self._children
+
+    def get(self, key):
+        """Get the registry record.
+
+        Args:
+            key (str): The class name in string format.
+
+        Returns:
+            class: The corresponding class.
         """
-        根据名称获取模块类。
+        scope, real_key = self.split_scope_key(key)
+        if scope is None or scope == self._scope:
+            # get from self
+            if real_key in self._module_dict:
+                return self._module_dict[real_key]
+        else:
+            # get from self._children
+            if scope in self._children:
+                return self._children[scope].get(real_key)
+            else:
+                # goto root
+                parent: Registry | None = self.parent
+                while parent.parent is not None:  # type: ignore
+                    parent = parent.parent  # type: ignore
+                return parent.get(key)  # type: ignore
 
-        参数:
-            key (str): 模块名称。
+    def build(self, *args, **kwargs):
+        return self.build_func(*args, **kwargs, registry=self)
 
-        返回:
-            Type: 模块类。
+    def _add_children(self, registry):
+        """Add children for a registry.
 
-        异常:
-            KeyError: 如果模块名称不在注册表中。
+        The ``registry`` will be added as children based on its scope.
+        The parent registry could build objects from children registry.
+
+        Example:
+            >>> models = Registry('models')
+            >>> mmdet_models = Registry('models', parent=models)
+            >>> @mmdet_models.register_module()
+            >>> class ResNet:
+            >>>     pass
+            >>> resnet = models.build(dict(type='mmdet.ResNet'))
         """
-        if key not in self._module_dict:
-            raise KeyError(f"{key} is not registered in {self.name} registry")
-        return self._module_dict[key]
 
-    def register_module(self, name: Optional[str] = None) -> Callable:
+        assert isinstance(registry, Registry)
+        assert registry.scope is not None
+        assert (
+            registry.scope not in self.children
+        ), f"scope {registry.scope} exists in {self.name} registry"
+        self.children[registry.scope] = registry
+
+    def _register_module(self, module, module_name=None, force=False):
+        if not inspect.isclass(module) and not inspect.isfunction(module):
+            raise TypeError(
+                "module must be a class or a function, " f"but got {type(module)}"
+            )
+
+        if module_name is None:
+            module_name = module.__name__
+        if isinstance(module_name, str):
+            module_name = [module_name]
+        for name in module_name:
+            if not force and name in self._module_dict:
+                raise KeyError(f"{name} is already registered " f"in {self.name}")
+            self._module_dict[name] = module
+
+    def deprecated_register_module(self, cls=None, force=False):
+        warnings.warn(
+            "The old API of register_module(module, force=False) "
+            "is deprecated and will be removed, please use the new API "
+            "register_module(name=None, force=False, module=None) instead.",
+            DeprecationWarning,
+        )
+        if cls is None:
+            return partial(self.deprecated_register_module, force=force)
+        self._register_module(cls, force=force)
+        return cls
+
+    def register_module(self, name=None, force=False, module=None):
+        """Register a module.
+
+        A record will be added to `self._module_dict`, whose key is the class
+        name or the specified name, and value is the class itself.
+        It can be used as a decorator or a normal function.
+
+        Example:
+            >>> backbones = Registry('backbone')
+            >>> @backbones.register_module()
+            >>> class ResNet:
+            >>>     pass
+
+            >>> backbones = Registry('backbone')
+            >>> @backbones.register_module(name='mnet')
+            >>> class MobileNet:
+            >>>     pass
+
+            >>> backbones = Registry('backbone')
+            >>> class ResNet:
+            >>>     pass
+            >>> backbones.register_module(ResNet)
+
+        Args:
+            name (str | None): The module name to be registered. If not
+                specified, the class name will be used.
+            force (bool, optional): Whether to override an existing class with
+                the same name. Default: False.
+            module (type): Module class or function to be registered.
         """
-        注册模块类。
+        if not isinstance(force, bool):
+            raise TypeError(f"force must be a boolean, but got {type(force)}")
+        # NOTE: This is a walkaround to be compatible with the old api,
+        # while it may introduce unexpected bugs.
+        if isinstance(name, type):
+            return self.deprecated_register_module(name, force=force)
 
-        参数:
-            name (Optional[str]): 模块名称。如果未提供，则使用类名。
+        # raise the error ahead of time
+        if not (name is None or isinstance(name, str) or is_seq_of(name, str)):
+            raise TypeError(
+                "name must be either of None, an instance of str or a sequence"
+                f"  of str, but got {type(name)}"
+            )
 
-        返回:
-            Callable: 用于注册模块的装饰器。
-        """
+        # use it as a normal method: x.register_module(module=SomeClass)
+        if module is not None:
+            self._register_module(module=module, module_name=name, force=force)
+            return module
 
-        def _register(cls: Type) -> Type:
-            module_name = name
-            if module_name is None:
-                module_name = cls.__name__
-
-            if module_name in self._module_dict:
-                raise ValueError(
-                    f"{module_name} is already registered in {self.name} registry"
-                )
-
-            self._module_dict[module_name] = cls
-            return cls
+        # use it as a decorator: @x.register_module()
+        def _register(module):
+            self._register_module(module=module, module_name=name, force=force)
+            return module
 
         return _register
 
-    def build(self, cfg: Dict[str, Any], **kwargs) -> Any:
-        """
-        根据配置构建模块实例。
 
-        参数:
-            cfg (Dict[str, Any]): 配置字典，必须包含键 '__type__'。
-            **kwargs: 额外的参数。
+def is_seq_of(seq, expected_type, seq_type=None):
+    """Check whether it is a sequence of some type.
 
-        返回:
-            Any: 构建的模块实例。
+    Args:
+        seq (Sequence): The sequence to be checked.
+        expected_type (type): Expected type of sequence items.
+        seq_type (type, optional): Expected sequence type.
 
-        异常:
-            KeyError: 如果配置中缺少 '__type__' 键。
-            TypeError: 如果缺少必需的初始化参数。
-        """
-        if "__type__" not in cfg:
-            raise KeyError(f"Config must contain the key '__type__', but got {cfg}")
+    Returns:
+        bool: Whether the sequence is valid.
+    """
+    import abc
 
-        obj_type = cfg.pop("__type__")
-        obj_cls = self.get(obj_type)
-
-        args = {**cfg, **kwargs}
-
-        for key, value in args.items():
-            if isinstance(value, dict) and "__type__" in value:
-                nested_registry = find_registry_for_type(value["__type__"])
-                if nested_registry:
-                    args[key] = nested_registry.build(value)
-                else:
-                    args[key] = self.build(value)
-
-        sig = inspect.signature(obj_cls.__init__)
-        valid_args = {}
-        for param_name, param in sig.parameters.items():
-            if param_name == "self":
-                continue
-            if param_name in args:
-                valid_args[param_name] = args[param_name]
-            elif param.default is inspect.Parameter.empty:
-                raise TypeError(
-                    f"Missing required argument '{param_name}' for {obj_cls.__name__}"
-                )
-
-        return obj_cls(**valid_args)
+    if seq_type is None:
+        exp_seq_type = abc.Sequence  # type: ignore
+    else:
+        assert isinstance(seq_type, type)
+        exp_seq_type = seq_type
+    if not isinstance(seq, exp_seq_type):
+        return False
+    for item in seq:
+        if not isinstance(item, expected_type):
+            return False
+    return True
 
 
-def build_from_yaml(yaml_path: str, registry: Registry, **kwargs) -> Any:
-    with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
+def build_from_cfg(
+    cfg: Dict, registry: "Registry", default_args: Optional[Dict] = None
+) -> Any:
+    """Build a module from config dict when it is a class configuration, or
+    call a function from config dict when it is a function configuration.
 
-    if "config" not in config:
-        raise KeyError(f"YAML file must contain a 'config' section, but got {config}")
+    Example:
+        >>> MODELS = Registry('models')
+        >>> @MODELS.register_module()
+        >>> class ResNet:
+        >>>     pass
+        >>> resnet = build_from_cfg(dict(type='Resnet'), MODELS)
+        >>> # Returns an instantiated object
+        >>> @MODELS.register_module()
+        >>> def resnet50():
+        >>>     pass
+        >>> resnet = build_from_cfg(dict(type='resnet50'), MODELS)
+        >>> # Return a result of the calling function
 
-    return registry.build(config["config"], **kwargs)
+    Args:
+        cfg (dict): Config dict. It should at least contain the key "__type__".
+        registry (:obj:`Registry`): The registry to search the type from.
+        default_args (dict, optional): Default initialization arguments.
 
+    Returns:
+        object: The constructed object.
+    """
+    if not isinstance(cfg, dict):
+        raise TypeError(f"cfg must be a dict, but got {type(cfg)}")
+    if "__type__" not in cfg:
+        if default_args is None or "__type__" not in default_args:
+            raise KeyError(
+                '`cfg` or `default_args` must contain the key "__type__", '
+                f"but got {cfg}\n{default_args}"
+            )
+    if not isinstance(registry, Registry):
+        raise TypeError(
+            "registry must be an mmcv.Registry object, " f"but got {type(registry)}"
+        )
+    if not (isinstance(default_args, dict) or default_args is None):
+        raise TypeError(
+            "default_args must be a dict or None, " f"but got {type(default_args)}"
+        )
 
-LOADER = Registry("loader")
-EXTRACTOR = Registry("extractor")
-FILTER = Registry("filter")
-SAVER = Registry("saver")
+    args = cfg.copy()
 
-_REGISTRY_MAP = {
-    "loader": LOADER,
-    "extractor": EXTRACTOR,
-    "filter": FILTER,
-    "saver": SAVER,
-}
+    if default_args is not None:
+        for name, value in default_args.items():
+            args.setdefault(name, value)
 
-
-def find_registry_for_type(type_name: str) -> Optional[Registry]:
-    for registry in _REGISTRY_MAP.values():
-        if type_name in registry:
-            return registry
-    return None
-
-
-def register_loader(name: Optional[str] = None) -> Callable:
-    return LOADER.register_module(name)
-
-
-def register_extractor(name: Optional[str] = None) -> Callable:
-    return EXTRACTOR.register_module(name)
-
-
-def register_filter(name: Optional[str] = None) -> Callable:
-    return FILTER.register_module(name)
-
-
-def register_saver(name: Optional[str] = None) -> Callable:
-    return SAVER.register_module(name)
+    obj_type = args.pop("__type__")
+    if isinstance(obj_type, str):
+        obj_cls = registry.get(obj_type)
+        if obj_cls is None:
+            raise KeyError(f"{obj_type} is not in the {registry.name} registry")
+    elif inspect.isclass(obj_type) or inspect.isfunction(obj_type):
+        obj_cls = obj_type
+    else:
+        raise TypeError(f"type must be a str or valid type, but got {type(obj_type)}")
+    try:
+        return obj_cls(**args)
+    except Exception as e:
+        # Normal TypeError does not print class name.
+        raise type(e)(f"{obj_cls.__name__}: {e}")
