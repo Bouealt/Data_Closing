@@ -14,11 +14,11 @@
       "cwd": "${workspaceFolder}"
     },
     {
-      "name": "Python Debugger: Current File",
+      "name": "test parser",
       "type": "debugpy",
       "request": "launch",
-      "program": "${file}",
-      "console": "integratedTerminal",
+      "program": "tests/loader/decoder/test_h264_decoder.py",
+      "console": "internalConsole",
       "cwd": "${workspaceFolder}",
       "env": {
         "PYTHONPATH": "${workspaceFolder}"

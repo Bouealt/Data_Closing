@@ -1,3 +1,4 @@
+import datetime
 import io
 import os
 
@@ -8,15 +9,9 @@ import itertools
 import tqdm
 import ctypes
 from collections import namedtuple, defaultdict
-from typing import BinaryIO, List
+from typing import BinaryIO, List, Optional
 
 from . import header_types as headers
-
-
-VideoFrameInfo = namedtuple(
-    "VideoFrameInfo", field_names=["channel", "pts", "frame_type", "frame_pos"]
-)
-AIFrameInfo = namedtuple("AIFrameInfo", field_names=["channel", "pts", "ai_info"])
 
 
 class H264Decoder:
@@ -24,16 +19,20 @@ class H264Decoder:
         self._file = file
         self._meta_info = []
 
-        self._frame_info = []
-        self._ai_info = []
+        self._stream_info = defaultdict(list)
+        self._ai_info = defaultdict(list)
 
-        self.__analyze()
+        self._analyze()
+        self._channel_pairs = {
+            c: align_single_channel_info(
+                self._stream_info[c],
+                self._ai_info[c]) for c in self._stream_info}
 
-    def __analyze(self):
+    def _analyze(self):
         with open(self._file, "rb") as fp:
             while True:
                 # 移动指针到下一个帧头位置
-                flag, _ = self.__move_to_frame_head(fp)
+                flag, _ = self._move_to_frame_head(fp)
                 if not flag:
                     break
                 # 获取帧开始
@@ -46,10 +45,9 @@ class H264Decoder:
                 extend_data = fp.read(frame_header.extend_len)
                 # 获取码流数据位置
                 stream_data_offset = fp.tell()
-                fp.seek(os.SEEK_CUR, frame_header.stream_len)
+                fp.seek(frame_header.stream_len, os.SEEK_CUR)
                 frame_end_offset = fp.tell()
-                ai_pts: int = -1
-                frame_pts: int = -1
+                frame_pts: Optional[int] = None
                 width = 0
                 height = 0
                 fps = 0
@@ -99,15 +97,14 @@ class H264Decoder:
                                     extend_fp.read(ctypes.sizeof(headers.AIInfoHeader))
                                 )
                             )
-                            ai_pts = info_header.pts
+                            ai_pts: int = info_header.pts
                             # 一次性取出所有数据
                             with io.BytesIO(
                                 extend_fp.read(info_header.info_len)
                             ) as info_fp:
-                                all_ai_infos = self.__parse_ai_header(info_fp)
-                                self._ai_info.append(
-                                    {"ai_pts": ai_pts, "data": all_ai_infos}
-                                )
+                                ai_meta_header, all_ai_infos = self._parse_ai_header(info_fp)
+                                self._ai_info[frame_header.channel].append(headers.AIFrameIndex(
+                                    pts=ai_pts, group_id=ai_meta_header.group_id, width=ai_meta_header.width, height=ai_meta_header.height, data=all_ai_infos))
                             # 丢弃尾部的垃圾数据
                             extend_data_end = extend_fp.tell()
                             dummy_extent_size = extent_header.extend_len - (
@@ -119,11 +116,92 @@ class H264Decoder:
                             # 其他信息丢弃
                             extend_fp.read(extent_header.extend_len)
 
-                stream_type = hex(frame_header.stream_type)
+                stream_type: str = hex(frame_header.stream_type)
                 if stream_type == "0x636432" or stream_type == "0x636433":
-                    pass
+                    # 0x636432: cd2, 代表I帧
+                    # 0x636433: cd3, 代表P帧
+                    # 最开始的P帧不要
+                    if (
+                        len(self._stream_info[frame_header.channel]) > 0
+                        or stream_type == "0x636432"
+                    ):
+                        if rtc_time is not None:
+                            if 0 < rtc_time.year < 100:
+                                year = 2000 + rtc_time.year
+                            else:
+                                year = rtc_time.year
+                            rtctime = datetime.datetime(
+                                year=year,
+                                month=rtc_time.month,
+                                day=rtc_time.day,
+                                hour=rtc_time.hour,
+                                minute=rtc_time.minute,
+                                second=rtc_time.second
+                            )
+                        else:
+                            rtctime = None
+                        if frame_gps is not None:
+                            gps = headers.GPSInfo(
+                                lng=frame_gps.longitude_degree,
+                                lat=frame_gps.latitude_degree,
+                            )
+                        else:
+                            gps = None
+                        self._stream_info[frame_header.channel].append(
+                            headers.FrameIndex(
+                                is_i_frame=(stream_type == "0x636432"),
+                                frame_begin=frame_head_offset,
+                                frame_end=frame_end_offset,
+                                stream_begin=stream_data_offset,
+                                pts=frame_pts,
+                                rtctime=rtctime,
+                                width=width,
+                                height=height,
+                                fps=fps,
+                                gps=gps,
+                            )
+                        )
 
-    def __move_to_frame_head(self, fr: io.BufferedReader):
+        # 对RTC时间戳进行修正和插值
+        for channel in self._stream_info:
+            channel_stream_infos = self._stream_info[channel]
+            # 找到时间切换了的帧
+            time_changed_fids: List[int] = []
+            for i in range(len(channel_stream_infos)):
+                if channel_stream_infos[i].rtctime is not None:
+                    if (
+                        len(time_changed_fids) == 0
+                        or channel_stream_infos[i].rtctime
+                        != channel_stream_infos[time_changed_fids[-1]].rtctime
+                    ):
+                        time_changed_fids.append(i)
+            # 理论上第一个位置肯定是0
+            if time_changed_fids[0] == 0:
+                time_changed_fids[0] = -1
+            else:
+                time_changed_fids.insert(0, -1)
+            # 插值
+            for i in range(1, len(time_changed_fids)):
+
+                start_fid = time_changed_fids[i - 1] + 1
+                end_fid = time_changed_fids[i]
+                end_time = channel_stream_infos[end_fid].rtctime
+                span = int(1000 / channel_stream_infos[end_fid].fps)
+
+                for j in range(start_fid, end_fid):
+                    delta_milisecond = int((end_fid - j) * span)  # 毫秒
+                    channel_stream_infos[j].rtctime = end_time - datetime.timedelta(
+                        milliseconds=delta_milisecond
+                    )
+
+                if i == len(time_changed_fids) - 1:
+                    for j in range(end_fid + 1, len(channel_stream_infos)):
+                        delta_milisecond = int((j - end_fid) * span)  # 毫秒
+                        channel_stream_infos[j].rtctime = end_time + datetime.timedelta(
+                            milliseconds=delta_milisecond
+                        )
+
+    def _move_to_frame_head(self, fr: io.BufferedReader):
         # 移动流指针到下一个帧头位置
         offset = 0
 
@@ -150,10 +228,11 @@ class H264Decoder:
 
         return False, offset
 
-    def __parse_ai_header(self, info_fp: io.BytesIO):
+    def _parse_ai_header(self, info_fp: io.BytesIO):
         all_ai_infos = defaultdict(list)
         # 前21个字节不重要，直接丢弃
-        info_fp.read(21)
+        ai_meta_header = headers.AIInfoMetaHeader()
+        info_fp.readinto(ai_meta_header)
         while len(info_fp.read(1)) > 0:
             info_fp.seek(-1, io.SEEK_CUR)
 
@@ -297,4 +376,49 @@ class H264Decoder:
                 info_data_end = info_fp.tell()
                 dummy_data_size = data_len - (info_data_end - info_data_begin)
                 info_fp.seek(dummy_data_size, io.SEEK_CUR)
-        return all_ai_infos
+        return ai_meta_header, all_ai_infos
+
+
+def align_single_channel_info(
+    streams: List[headers.FrameIndex],
+    infos: List[headers.AIFrameIndex],
+    use_signal: bool = False,
+):
+    """
+    将某通道的算法叠加和AI帧信息校准
+    """
+    assert isinstance(streams, list)
+    assert isinstance(infos, list)
+
+    # 全局Flag
+    flags: List[int] = [-1 for _ in range(len(streams))]
+
+    start_fid: int = 0
+    for aid, info in enumerate(infos):
+        # 如果这个ai帧小于视频帧或大于视频帧
+        if info.pts < streams[0].pts or info.pts > streams[-1].pts:  # type: ignore
+            continue
+         # 找到离它最近的视频帧
+        for idx in range(start_fid, len(flags)):
+            if info.pts == streams[idx].pts:
+                flags[idx] = aid
+                start_fid = idx + 1
+                break
+            else:
+                if info.pts > streams[idx].pts:  # type: ignore 如果AI帧还在视频帧之后
+                    continue
+                else:
+                    left_dis = info.pts - streams[idx - 1].pts  # type: ignore
+                    right_dis = streams[idx].pts - info.pts  # type: ignore
+                    if left_dis < right_dis:
+                        flags[idx - 1] = aid
+                        start_fid = idx
+                    else:
+                        flags[idx] = aid
+                        start_fid = idx + 1
+                    break
+    results = []
+    for fid, aid in enumerate(flags):
+        results.append((fid, aid))
+
+    return results

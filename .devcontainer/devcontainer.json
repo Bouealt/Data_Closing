@@ -45,6 +45,7 @@
                 "ms-python.python", // Python 支持
                 "ms-python.vscode-pylance", // Python 支持
                 "ms-python.debugpy",
+                "ms-python.autopep8",
                 "njpwerner.autodocstring",
                 "donjayamanne.python-environment-manager",
                 "samuelcolvin.jinjahtml",
@@ -72,6 +73,10 @@
                 "editor.inlineSuggest.showToolbar": "always",
                 "editor.suggest.localityBonus": true,
                 "editor.suggest.preview": true,
+                "errorLens.enabledDiagnosticLevels": [
+                    "error",
+                    "warning"
+                ],
                 "workbench.colorTheme": "Gerry Dark",
                 "workbench.iconTheme": "vscode-jetbrains-icon-theme-2023-dark",
                 "workbench.productIconTheme": "fluent-icons",
@@ -95,12 +100,16 @@
                 "python.analysis.inlayHints.variableTypes": true,
                 "python.analysis.typeEvaluation.enableReachabilityAnalysis": true,
                 "python.analysis.importFormat": "relative",
-                "debugpy.showPythonInlineValues": true,
+                "python.testing.pytestArgs": [
+                    "tests"
+                ],
+                "python.testing.unittestEnabled": false,
+                "python.testing.pytestEnabled": true,
+                "debugpy.showPythonInlineValues": false,
                 "[python]": {
-                    "editor.defaultFormatter": "ms-python.black-formatter",
+                    "editor.defaultFormatter": "ms-python.autopep8",
                     "editor.formatOnSave": true,
-                    "editor.tabSize": 4,
-                    "editor.insertSpaces": true
+                    "editor.tabSize": 4
                 }
             }
         }

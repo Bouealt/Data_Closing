@@ -2,12 +2,13 @@ import ctypes
 from dataclasses import dataclass
 from math import inf
 
+from optparse import Option
 import os
 import os.path as osp
 from dataclasses import dataclass, field
 import av
 import io
-from typing import Dict, List, Tuple, Any, Union
+from typing import Dict, List, Optional, Tuple, Any, Union
 from collections import defaultdict
 import ctypes
 import numpy as np
@@ -32,6 +33,18 @@ class ExtendHeader(ctypes.LittleEndianStructure):
     _fields_ = [
         ("extend_type", ctypes.c_uint, 8),
         ("extend_len", ctypes.c_uint, 24),
+    ]
+
+
+class AIInfoMetaHeader(ctypes.LittleEndianStructure):
+    _pack_ = 1
+    _fields_ = [
+        ("ver", ctypes.c_uint32, 32),
+        ("reserved1", ctypes.c_byte, 8),
+        ("group_id", ctypes.c_uint32, 32),
+        ("reserved2", ctypes.c_uint32, 32),
+        ("width", ctypes.c_uint32, 32),
+        ("height", ctypes.c_uint32, 32),
     ]
 
 
@@ -91,9 +104,11 @@ class GPS(ctypes.LittleEndianStructure):
 
 # 算法叠加的每帧数据
 @dataclass
-class AIFrameData:
-
+class AIFrameIndex:
     pts: int = 0
+    group_id: int = 0
+    width: int = 0
+    height: int = 0
     data: Dict[str, List] = field(default_factory=dict)
 
     def to_dict(self) -> Dict:
@@ -121,4 +136,63 @@ class GPSInfo:
         obj = cls()
         obj.lng = item["lng"]
         obj.lat = item["lat"]
+        return obj
+
+
+@dataclass
+class FrameIndex:
+    is_i_frame: bool = True
+    frame_begin: int = 0
+    frame_end: int = 0
+    stream_begin: int = 0
+    pts: Optional[int] = 0
+    rtctime: Optional[datetime.datetime] = None
+    width: int = 0
+    height: int = 0
+    fps: float = 0
+    gps: Optional[GPSInfo] = None
+
+    @property
+    def frame_size(self):
+        return self.frame_end - self.frame_begin
+
+    @property
+    def stream_size(self):
+        return self.frame_begin - self.stream_begin
+
+    def to_dict(self) -> Dict:
+        return dict(
+            is_i_frame=self.is_i_frame,
+            frame_begin=self.frame_begin,
+            frame_end=self.frame_end,
+            stream_begin=self.stream_begin,
+            pts=self.pts,
+            width=self.width,
+            height=self.height,
+            fps=self.fps,
+            rtctime=(
+                None
+                if self.rtctime is None
+                else self.rtctime.strftime("%Y-%m-%d %H:%M:%S.%f")
+            ),
+            gps=(None if self.gps is None else self.gps.to_dict()),
+        )
+
+    @classmethod
+    def from_dict(cls, item):
+        obj = cls()
+        obj.is_i_frame = item["I_FRAME"]
+        obj.frame_begin = item["frame_begin"]
+        obj.frame_end = item["frame_end"]
+        obj.stream_begin = item["stream_begin"]
+        obj.pts = item["pts"]
+        obj.width = item["width"]
+        obj.height = item["height"]
+        obj.fps = item["fps"]
+        obj.rtctime = (
+            None
+            if item["rtctime"] is None
+            else datetime.datetime.fromisoformat(item["rtctime"])
+        )
+        obj.gps = None if item["gps"] is None else GPSInfo.from_dict(item["gps"])
         return obj
