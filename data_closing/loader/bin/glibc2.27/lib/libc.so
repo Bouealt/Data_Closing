@@ -1,0 +1,5 @@
+/* GNU ld script
+   Use the shared library, but some functions are only in
+   the static library, so try that secondarily.  */
+OUTPUT_FORMAT(elf64-x86-64)
+GROUP ( /home/troy/Projects/Python/parse_aiinfo-master-1d8b0aad30a569241c7818df3751de7de0e055c7/tools/glibc2.27/lib/libc.so.6 /home/troy/Projects/Python/parse_aiinfo-master-1d8b0aad30a569241c7818df3751de7de0e055c7/tools/glibc2.27/lib/libc_nonshared.a  AS_NEEDED ( /home/troy/Projects/Python/parse_aiinfo-master-1d8b0aad30a569241c7818df3751de7de0e055c7/tools/glibc2.27/lib/ld-linux-x86-64.so.2 ) )

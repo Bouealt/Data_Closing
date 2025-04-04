@@ -1,0 +1,16 @@
+{
+    "needMp4": true,
+    "needGroups": [],
+    "needCan": true,
+    "needAll": true,
+    "mp4Path": "test.mp4",
+    "infoPath": "test.json",
+    "encryptInfo": {
+        "sn": "12345",
+        "encryptType": "AES",
+        "aesParam": {
+            "aesType": 256,
+            "aesKey": "CUSTOMER_04.1347"
+        }
+    }
+}

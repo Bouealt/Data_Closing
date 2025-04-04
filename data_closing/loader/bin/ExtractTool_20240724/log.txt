@@ -1,0 +1,7 @@
+
+========================AIInfo_Parse_Version==============
+*  Built time  : Jul 22 2024 01:45:50  *
+*  Git Version : [sha1]:630b57b [time]:2024-07-22 01:44:51 +0000 [commit]:1、解决导出出租、公交、前装AEB CAN数据接口调用，库会崩溃的问题 [branch]: (HEAD -> develop, origin/develop)     *
+*  Version     : Parse_Ver_240722     *
+============================================================
+extract ai info: ret = 1

@@ -1,0 +1,4 @@
+/* GNU ld script
+*/
+OUTPUT_FORMAT(elf64-x86-64)
+GROUP ( /home/troy/Projects/Python/parse_aiinfo-master-1d8b0aad30a569241c7818df3751de7de0e055c7/tools/glibc2.27/lib/libm-2.27.a /home/troy/Projects/Python/parse_aiinfo-master-1d8b0aad30a569241c7818df3751de7de0e055c7/tools/glibc2.27/lib/libmvec.a )
