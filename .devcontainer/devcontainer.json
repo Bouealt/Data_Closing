@@ -89,6 +89,7 @@
                 "github.copilot.chat.agent.thinkingTool": true,
                 "github.copilot.chat.generateTests.codeLens": true,
                 "github.copilot.chat.search.semanticTextResults": true,
+                "chat.agent.enabled": true,
                 // Python 配置
                 "python.analysis.typeCheckingMode": "standard",
                 "python.analysis.autoImportCompletions": true,

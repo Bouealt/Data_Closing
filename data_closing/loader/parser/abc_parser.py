@@ -1,7 +1,7 @@
 import abc
 
 
-class ABCHeaderParser(abc.ABC):
+class ABCParser(abc.ABC):
     @abc.abstractmethod
     def parse(self):
         pass

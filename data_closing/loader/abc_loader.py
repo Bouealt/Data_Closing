@@ -1,16 +1,16 @@
 import abc
-from typing import Dict, Any
+from typing import Dict, Any, List
 
 
 class ABCLoader(abc.ABC):
     @abc.abstractmethod
-    def load(self) -> Dict[str, Any]:
+    def load(self) -> List[Dict[str, Any]]:
         """读取视频，并返回解析后的帧头数据
 
         Returns:
-            Dict[str, Any]: 返回解析后的帧头数据+解码器
+            List[Dict[str, Any]]: 返回解析后的帧头数据+解码器
         """
-        return {}
+        raise NotImplementedError
 
     @abc.abstractmethod
     def _dedup(self):

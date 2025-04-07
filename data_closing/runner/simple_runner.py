@@ -1,7 +1,10 @@
 import yaml
-from typing import Dict, Optional
+import multiprocessing as mp
+from typing import Dict, Optional, List
 from ..core.registry.registry import build_from_cfg
 from .abc_runner import ABCRunner
+from ..loader.abc_loader import ABCLoader
+from ..filters.abc_filter import ABCFilter
 
 from ..registry import FILTER, LOADER, SAVER
 
@@ -11,8 +14,8 @@ class SimpleRunner(ABCRunner):
         self._config_path = config_path
         self._workers = kwargs.get("workers", 1)
 
-        self._loader = None
-        self._filters = None
+        self._loader: Optional[ABCLoader] = None
+        self._filters: Optional[List[ABCFilter]] = None
         self._saver = None
 
         self._config: Dict = {}
@@ -20,8 +23,20 @@ class SimpleRunner(ABCRunner):
         self._validate_config()
         self._initialize_config()
 
+        self._worker_pool = mp.Pool(self._workers)
+
     def run(self):
         print("Running SimpleRunner")
+        assert self._loader
+        assert self._filters
+        results = self._loader.load()
+
+        filters_result = []
+        for loader_result in results:
+            filter_result = list(
+                self._worker_pool.map(
+                    lambda f: f.apply(loader_result),
+                    self._filters))
 
     def _load_config(self):
         with open(self._config_path, "r") as fp:

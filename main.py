@@ -8,3 +8,4 @@ if __name__ == "__main__":
     print(args)
     runner = SimpleRunner(config_path=args.config)
     print(runner)
+    result = runner.run()

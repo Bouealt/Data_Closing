@@ -1,9 +1,9 @@
-from .abc_header_parser import ABCHeaderParser
+from .abc_parser import ABCParser
 from ..registry import PARSER
 
 
 @PARSER.register_module()
-class AEBHeaderParser(ABCHeaderParser):
+class AEBHeaderParser(ABCParser):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__()
 

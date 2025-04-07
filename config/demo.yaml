@@ -1,13 +1,21 @@
 __type__: "SimpleRunner"
-video_loader:
+loader:
   __type__: "SimpleVideoLoader"
   directory: "data/demo"
   enable_deduplicate: true
   enable_validate: true
+  intermediate_dir: &tmp_root "/tmp/data_closing/intermediate"
+  decoder:
+    __type__: "ExtractToolWrapper"
+    needMp4: true
+    needCan: true
+    needAll: true
+    aseKey: "CUSTOMER_04.1347"
+    tmp_root: *tmp_root
   header_parser:
     __type__: "AEBHeaderParser"
 filters:
-  - __type__: "PedestrianCrossing"
+  - __type__: "PedestrianCrossingFilter"
     threshold: 0.6
 saver:
   __type__: "SimpleSaver"

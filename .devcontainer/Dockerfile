@@ -10,7 +10,7 @@ ARG USER_GID=$USER_UID
 LABEL maintainer="Troy Liu <troyliu0105@outlook.com>"
 
 ENV DEBIAN_FRONTEND noninteractive
-ENV LANG "C.UTF-8"
+ENV LANG "en_US.UTF-8"
 ENV CC gcc
 ENV CXX g++
 
@@ -20,7 +20,11 @@ RUN apt update && apt install --no-install-recommends -y ca-certificates \
     && echo "deb https://mirrors.cqu.edu.cn/debian/ $DEBIAN_NAME-backports main contrib non-free non-free-firmware" >> /etc/apt/sources.list \
     && echo "deb https://mirrors.cqu.edu.cn/debian-security $DEBIAN_NAME-security main contrib non-free non-free-firmware" >> /etc/apt/sources.list \
     && apt update \
-    && apt install --no-install-recommends -y wget curl gdb gdb-multiarch gcovr git git-lfs build-essential libssl-dev openssl fish \
+    && apt install --no-install-recommends -y wget curl gdb gdb-multiarch gcovr git git-lfs build-essential libssl-dev openssl fish locales \
+    && echo "en_US.UTF-8 UTF-8" > /etc/locale.gen \
+    && echo "zh_CN.UTF-8 UTF-8" >> /etc/locale.gen \
+    && echo "zh_CN.GBK GBK" >> /etc/locale.gen \
+    && locale-gen && update-locale \
     && apt clean && rm -rf /var/lib/apt/lists/*
 
 # Create the user
