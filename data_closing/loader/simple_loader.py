@@ -1,12 +1,11 @@
 import json
 import os
-
+from cv2 import log
+from loguru import logger
 from typing import Any, Dict, List
 from ..core.registry.registry import build_from_cfg
-from .abc_loader import ABCLoader
-
+from .abc_loader import ABCLoader, PARSER, DECODER
 from ..registry import LOADER
-from .registry import PARSER, DECODER
 
 
 @LOADER.register_module()
@@ -36,13 +35,23 @@ class SimpleVideoLoader(ABCLoader):
             List[Dict[str, Any]]: key 为视频文件路径，value 为经过 parser 解析后的帧头数据
         """
         # 递归查找 self.directory 下所有以 h264, h265 为扩展类型的文件
-        video_files = []
+        logger.info(f"Searching for video files in {self.directory}")
+        original_video_files = []
         for root, _, files in os.walk(self.directory):
             for file in files:
                 if file.lower().endswith(('.h264', '.h265', ".264", ".265")):
-                    video_files.append(os.path.abspath(os.path.join(root, file)))
+                    original_video_files.append(os.path.abspath(os.path.join(root, file)))
+        logger.info(f"Found {len(original_video_files)} video files")
 
+        video_files = self._dedup(
+            original_video_files) if self.enable_deduplicate else original_video_files
+        video_files = self._validate(video_files) if self.enable_validate else video_files
+        logger.info(f"After deduplication and validation, {len(video_files)} video files remain")
+        logger.info(f"The removed video files are: {set(original_video_files) - set(video_files)}")
+
+        logger.info(f"Decoding h264 video files...")
         results = []
+        # TODO: 对于解码失败的情况如何处理？目前是依然传递给下游，下游需要检查 h264_result["is_success"] 是否为 True
         for file in video_files:
             basename = os.path.splitext(os.path.basename(file))[0]
             base_dir = os.path.join(self.intermediate_dir, basename)
@@ -53,20 +62,28 @@ class SimpleVideoLoader(ABCLoader):
 
             h264_result = {}
             if decode_result[0]:
-                with open(output_json_path, 'r') as fp:
-                    json_data: Dict[str, Any] = json.load(fp)
-                json_data = self._header_parser.parse(json_data)
-                h264_result["is_success"] = True
+                try:
+                    with open(output_json_path, 'r') as fp:
+                        json_data: Dict[str, Any] = json.load(fp)
+                    json_data = self._header_parser.parse(json_data)
+                    h264_result["is_success"] = True
+                except json.JSONDecodeError:
+                    logger.error(f"Error decoding JSON from {output_json_path}")
+                    h264_result["is_success"] = False
+                    json_data = {}
             else:
-                json_data = {}
+                logger.error(f"Error decoding video from {file}")
                 h264_result["is_success"] = False
+                json_data = {}
             h264_result["video_file"] = output_mp4_path
             h264_result["json_file"] = output_json_path
             h264_result["ai_data"] = json_data
         return results
 
-    def _dedup(self):
-        raise NotImplementedError
+    def _dedup(self, video_files) -> List[str]:
+        # TODO: 根据文件名去重？还是其他的 fastdup？
+        return video_files
 
-    def _validate(self):
-        raise NotImplementedError
+    def _validate(self, video_files) -> List[str]:
+        # TODO: 如何验证有效性？
+        return video_files

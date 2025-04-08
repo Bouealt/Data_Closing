@@ -1,5 +1,9 @@
 import abc
 from typing import Dict, Any, List
+from ..core.registry import Registry
+
+DECODER = Registry("decoder")
+PARSER = Registry("parser")
 
 
 class ABCLoader(abc.ABC):
@@ -13,11 +17,11 @@ class ABCLoader(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def _dedup(self):
+    def _dedup(self, video_files: List[str]) -> List[str]:
         """去重"""
         pass
 
     @abc.abstractmethod
-    def _validate(self):
+    def _validate(self, video_files: List[str]) -> List[str]:
         """验证"""
         pass

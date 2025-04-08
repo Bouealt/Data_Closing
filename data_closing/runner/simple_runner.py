@@ -1,10 +1,13 @@
+from cv2 import log
 import yaml
 import multiprocessing as mp
+from loguru import logger
 from typing import Dict, Optional, List
 from ..core.registry.registry import build_from_cfg
 from .abc_runner import ABCRunner
 from ..loader.abc_loader import ABCLoader
 from ..filters.abc_filter import ABCFilter
+from ..saver.abc_saver import ABCSaver
 
 from ..registry import FILTER, LOADER, SAVER
 
@@ -16,7 +19,7 @@ class SimpleRunner(ABCRunner):
 
         self._loader: Optional[ABCLoader] = None
         self._filters: Optional[List[ABCFilter]] = None
-        self._saver = None
+        self._saver: Optional[ABCSaver] = None
 
         self._config: Dict = {}
         self._load_config()
@@ -26,36 +29,71 @@ class SimpleRunner(ABCRunner):
         self._worker_pool = mp.Pool(self._workers)
 
     def run(self):
+        """
+        运行数据处理流程.
+        """
         print("Running SimpleRunner")
         assert self._loader
         assert self._filters
+        assert self._saver
+
+        # 1. 从 h264 视频中解析出 json + mp4 数据
+        # 并加载对应的 json 帧头数据
         results = self._loader.load()
 
-        filters_result = []
+        # 2. 对每个视频的帧头+MP4 数据进行过滤
+        # 视频数据以文件路径的形式进行传递，需要的 Filter 自行进行解析
+        all_filters_result = []
         for loader_result in results:
-            filter_result = list(
+            filter_result_list = list(
                 self._worker_pool.map(
                     lambda f: f.apply(loader_result),
                     self._filters))
+            all_filters_result.append({
+                "raw_info": loader_result,
+                "filter_results": filter_result_list
+            })
+        self._saver.save(all_filters_result)
 
     def _load_config(self):
+        """
+        加载配置文件.
+        """
+        logger.info(f"Loading config from {self._config_path}")
         with open(self._config_path, "r") as fp:
             self._config = yaml.safe_load(fp)
 
     def _validate_config(self):
-        pass
+        """
+        验证配置文件的合法性.
+        """
+        logger.info("checking config")
+        must_have_keys = ["loader", "filters", "saver", "loader.decoder", "loader.header_parser"]
+        for key in must_have_keys:
+            keys = key.split(".")
+            config_section = self._config
+            for sub_key in keys:
+                if sub_key not in config_section:
+                    raise ValueError(f"Missing required config key: {key}")
+                config_section = config_section[sub_key]
 
     def _initialize_config(self):
+        """
+        初始化配置文件.
+        """
+        logger.info("initializing config")
         # 创建 loader
         if self._config is not None and "loader" not in self._config:
             raise ValueError("loader is not specified in config")
         else:
+            logger.info("building loader")
             self._loader = build_from_cfg(self._config["loader"], LOADER)
 
         # 创建 filters
         if "filters" not in self._config:
             raise ValueError("filters is not specified in config")
         else:
+            logger.info("building filters")
             filter_cfg = self._config["filters"]
             self._filters = (
                 [build_from_cfg(filter_cfg, FILTER)]
@@ -66,4 +104,5 @@ class SimpleRunner(ABCRunner):
         if "saver" not in self._config:
             raise ValueError("saver is not specified in config")
         else:
+            logger.info("building saver")
             self._saver = build_from_cfg(self._config["saver"], SAVER)

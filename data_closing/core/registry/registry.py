@@ -4,6 +4,7 @@ import inspect
 import warnings
 from functools import partial
 from typing import Any, Dict, Optional
+from loguru import logger
 
 
 class Registry:
@@ -354,6 +355,7 @@ def build_from_cfg(
             args.setdefault(name, value)
 
     obj_type = args.pop("__type__")
+    logger.trace(f"Building {obj_type} from {registry.name} registry with args: {args}")
     if isinstance(obj_type, str):
         obj_cls = registry.get(obj_type)
         if obj_cls is None:

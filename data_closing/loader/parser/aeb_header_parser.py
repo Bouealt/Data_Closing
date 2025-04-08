@@ -1,5 +1,5 @@
 from .abc_parser import ABCParser
-from ..registry import PARSER
+from ..abc_loader import PARSER
 
 
 @PARSER.register_module()
@@ -7,5 +7,6 @@ class AEBHeaderParser(ABCParser):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__()
 
-    def parse(self):
-        raise NotImplementedError
+    # TODO: 这里需要根据实际的 aeb 帧头数据进行解析
+    def parse(self, raw_header_dict):
+        return raw_header_dict
