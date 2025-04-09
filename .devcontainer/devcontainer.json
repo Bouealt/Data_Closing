@@ -91,6 +91,7 @@
                 "github.copilot.chat.search.semanticTextResults": true,
                 "chat.agent.enabled": true,
                 // Python 配置
+                "python.defaultInterpreterPath": "/usr/local/bin/python",
                 "python.analysis.typeCheckingMode": "standard",
                 "python.analysis.autoImportCompletions": true,
                 "python.languageServer": "Default",

@@ -5,6 +5,8 @@ from loguru import logger
 from typing import Any, Dict, List
 from ..core.registry.registry import build_from_cfg
 from .abc_loader import ABCLoader, PARSER, DECODER
+from .decoder.extract_tool_wrapper import ExtractToolWrapper
+from .parser.abc_parser import ABCParser
 from ..registry import LOADER
 
 
@@ -24,8 +26,8 @@ class SimpleVideoLoader(ABCLoader):
         self.enable_deduplicate = enable_deduplicate
         self.enable_validate = enable_validate
 
-        self._header_parser = build_from_cfg(header_parser, PARSER)
-        self._decoder = build_from_cfg(decoder, DECODER)
+        self._header_parser: ABCParser = build_from_cfg(header_parser, PARSER)
+        self._decoder: ExtractToolWrapper = build_from_cfg(decoder, DECODER)
 
     def load(self) -> List[Dict[str, Any]]:
         """
@@ -34,7 +36,7 @@ class SimpleVideoLoader(ABCLoader):
         Returns:
             List[Dict[str, Any]]: key 为视频文件路径，value 为经过 parser 解析后的帧头数据
         """
-        # 递归查找 self.directory 下所有以 h264, h265 为扩展类型的文件
+        # 1. 递归查找 self.directory 下所有以 h264, h265 为扩展类型的文件
         logger.info(f"Searching for video files in {self.directory}")
         original_video_files = []
         for root, _, files in os.walk(self.directory):
@@ -43,12 +45,14 @@ class SimpleVideoLoader(ABCLoader):
                     original_video_files.append(os.path.abspath(os.path.join(root, file)))
         logger.info(f"Found {len(original_video_files)} video files")
 
+        # 2. 对视频文件进行去重和验证
         video_files = self._dedup(
             original_video_files) if self.enable_deduplicate else original_video_files
         video_files = self._validate(video_files) if self.enable_validate else video_files
         logger.info(f"After deduplication and validation, {len(video_files)} video files remain")
         logger.info(f"The removed video files are: {set(original_video_files) - set(video_files)}")
 
+        # 3. 对每个视频文件进行解码
         logger.info(f"Decoding h264 video files...")
         results = []
         # TODO: 对于解码失败的情况如何处理？目前是依然传递给下游，下游需要检查 h264_result["is_success"] 是否为 True
@@ -60,24 +64,24 @@ class SimpleVideoLoader(ABCLoader):
             output_json_path = os.path.join(base_dir, 'output.json')
             decode_result = self._decoder.decode(file, output_mp4_path, output_json_path)
 
-            h264_result = {}
-            if decode_result[0]:
+            h264_file_result = {"metainfo": {}}
+            if decode_result is not None:
                 try:
                     with open(output_json_path, 'r') as fp:
                         json_data: Dict[str, Any] = json.load(fp)
                     json_data = self._header_parser.parse(json_data)
-                    h264_result["is_success"] = True
+                    h264_file_result["metainfo"]["is_parsed_success"] = True
                 except json.JSONDecodeError:
                     logger.error(f"Error decoding JSON from {output_json_path}")
-                    h264_result["is_success"] = False
+                    h264_file_result["metainfo"]["is_parsed_success"] = False
                     json_data = {}
             else:
                 logger.error(f"Error decoding video from {file}")
-                h264_result["is_success"] = False
+                h264_file_result["metainfo"]["is_parsed_success"] = False
                 json_data = {}
-            h264_result["video_file"] = output_mp4_path
-            h264_result["json_file"] = output_json_path
-            h264_result["ai_data"] = json_data
+            h264_file_result["metainfo"]["video_file"] = output_mp4_path
+            h264_file_result["metainfo"]["json_file"] = output_json_path
+            h264_file_result["ai_data"] = json_data
         return results
 
     def _dedup(self, video_files) -> List[str]:
