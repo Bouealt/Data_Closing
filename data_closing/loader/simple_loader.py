@@ -39,6 +39,10 @@ class SimpleVideoLoader(ABCLoader):
         Returns:
             List[Dict[str, Any]]: key 为视频文件路径，value 为经过 parser 解析后的帧头数据
         """
+
+        if not os.path.exists(self.intermediate_dir):
+            os.makedirs(self.intermediate_dir)
+
         # 1. 递归查找 self.directory 下所有以 h264, h265 为扩展类型的文件
         logger.info(f"Searching for video files in {self.directory}")
         original_video_files = []
@@ -63,8 +67,8 @@ class SimpleVideoLoader(ABCLoader):
             basename = os.path.splitext(os.path.basename(file))[0]
             base_dir = os.path.join(self.intermediate_dir, basename)
 
-            output_mp4_path = os.path.join(base_dir, 'output.mp4')
-            output_json_path = os.path.join(base_dir, 'output.json')
+            output_mp4_path = f"{base_dir}.mp4"
+            output_json_path = f"{base_dir}.json"
             decode_result = self._decoder.decode(file, output_mp4_path, output_json_path)
 
             h264_file_result = {"metainfo": {}}
