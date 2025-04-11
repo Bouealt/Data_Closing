@@ -1,9 +1,9 @@
 import subprocess
-import logging
 import os
 import time
 
 from typing import List, Dict, Optional, Tuple
+from loguru import logger
 
 
 class ShellCommandWrapper:
@@ -19,11 +19,10 @@ class ShellCommandWrapper:
         """
         self.executable = executable
         self.default_timeout = default_timeout
-        self.logger = logging.getLogger(self.__class__.__name__)
 
         # 验证可执行文件是否存在
         if not os.path.exists(executable) and not self._which(executable):
-            self.logger.warning(f"可执行文件 '{executable}' 未找到")
+            logger.warning(f"'{executable}' is not found")
 
     def _which(self, program: str) -> Optional[str]:
         """检查程序是否在 PATH 中"""
@@ -75,8 +74,7 @@ class ShellCommandWrapper:
         cmd = [self.executable] + args
 
         start_time = time.time()
-        self.logger.debug(f"执行命令: {' '.join(cmd)}")
-        print(cmd)
+        logger.trace(f"execution commands: {' '.join(cmd)}")
 
         try:
             # 执行命令
@@ -92,19 +90,20 @@ class ShellCommandWrapper:
             )
 
             execution_time = time.time() - start_time
-            self.logger.debug(f"命令执行完成，耗时 {execution_time:.2f}s, 返回码: {result.returncode}")
+            logger.trace(
+                f"execution finished, time: {execution_time:.2f}s, return code: {result.returncode}")
 
             return result, result.stdout, result.stderr
 
         except subprocess.TimeoutExpired as e:
-            self.logger.error(f"命令执行超时(>{timeout}s): {e}")
+            logger.error(f"execution timeout(>{timeout}s): {e}")
             raise
         except subprocess.CalledProcessError as e:
-            self.logger.error(f"命令执行失败，返回码: {e.returncode}")
-            self.logger.error(f"错误输出: {e.stderr}")
+            logger.error(f"execution failed, return code: {e.returncode}")
+            logger.error(f"execution failed, stderr: {e.stderr}")
             raise
         except Exception as e:
-            self.logger.error(f"命令执行异常: {str(e)}")
+            logger.error(f"execution abnormal failed: {str(e)}")
             raise
 
     def run_safe(self,
@@ -125,5 +124,5 @@ class ShellCommandWrapper:
             success = result.returncode == 0
             return success, result, stdout, stderr
         except Exception as e:
-            self.logger.error(f"安全执行命令失败: {str(e)}")
+            logger.error(f"run safe failed, but won't raise exception: {str(e)}")
             return False, None, None, None

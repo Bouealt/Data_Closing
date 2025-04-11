@@ -11,7 +11,11 @@
       "program": "${workspaceFolder}/main.py",
       "console": "integratedTerminal",
       "args": "-c ${workspaceFolder}/config/demo.yaml -w 2",
-      "cwd": "${workspaceFolder}"
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}",
+        "LOGURU_LEVEL": "TRACE"
+      },
     },
     {
       "name": "test parser",

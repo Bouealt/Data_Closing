@@ -12,8 +12,8 @@ loader:
     needAll: true
     aseKey: "CUSTOMER_04.1347"
     tmp_root: *tmp_root
-  header_parser:
-    __type__: "AEBHeaderParser"
+  header_parsers:
+    - __type__: "AebHeaderParser"
 filters:
   - __type__: "PedestrianCrossingFilter"
     threshold: 0.6
