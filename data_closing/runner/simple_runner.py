@@ -1,5 +1,5 @@
 import functools
-from cv2 import log
+from matplotlib.pylab import f
 import yaml
 import multiprocessing as mp
 from loguru import logger
@@ -52,10 +52,11 @@ class SimpleRunner(ABCRunner):
         for loader_result in results:
             partial_apply_filter = functools.partial(
                 SimpleRunner.apply_filter, data=loader_result)  # type: ignore
-            filter_result_list = list(
-                self._worker_pool.map(
-                    partial_apply_filter,  # type: ignore
-                    self._filters))
+            # filter_result_list = list(
+            #     self._worker_pool.map(
+            #         partial_apply_filter,  # type: ignore
+            #         self._filters))
+            filter_result_list = [partial_apply_filter(f) for f in self._filters]
             filter_results = {}
             for filter_result in filter_result_list:
                 filter_results.update(filter_result)

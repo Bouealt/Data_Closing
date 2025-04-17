@@ -6,3 +6,4 @@ tqdm>4.0.0<5.0.0
 pytest>=7.4.0
 bitstruct>=8.0.0
 loguru>=0.7.0
+filterpy>=1.4.5

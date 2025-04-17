@@ -9,16 +9,6 @@ from ..abc_loader import PARSER
 from ...core import utils
 
 
-class GroupInfoColor(Enum):
-    # 帧头信息存储的颜色值
-    RED = 0x0000FF
-    YELLOW = 0xFFFF00
-    BLUE = 0xFF0000
-    WHITE = 0xFFFFFF
-    BLACK = 0x000000
-    GREEN = 0x00FF00
-
-
 @dataclass
 class AEBCameraExtrinsic:
     cam_h: float
@@ -114,6 +104,9 @@ class AebHeaderParser(ABCParser):
         aeb_parsed_frame_dict_list = []
         for aeb_frame in aeb_frames:
             aeb_parsed_frame_dict = self._parse_single_frame(aeb_frame)
+            aeb_parsed_frame_dict["frame_id"] = aeb_frame.frame_id
+            aeb_parsed_frame_dict["frame_pts"] = aeb_frame.frame_pts
+            aeb_parsed_frame_dict["mp4_pts"] = aeb_frame.mp4_pts
             aeb_parsed_frame_dict_list.append(aeb_parsed_frame_dict)
         return {
             utils.camel_to_snake(self.__class__.__name__): aeb_parsed_frame_dict_list

@@ -1,6 +1,17 @@
 import json
+from enum import Enum
 from typing import List, Optional, AnyStr
 from dataclasses import dataclass
+
+
+class GroupInfoColor(Enum):
+    # 帧头信息存储的颜色值
+    RED = 0x0000FF
+    YELLOW = 0xFFFF00
+    BLUE = 0xFF0000
+    WHITE = 0xFFFFFF
+    BLACK = 0x000000
+    GREEN = 0x00FF00
 
 
 @dataclass
