@@ -7,3 +7,4 @@ pytest>=7.4.0
 bitstruct>=8.0.0
 loguru>=0.7.0
 jsonargparse
+filterpy>=1.4.5

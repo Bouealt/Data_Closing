@@ -12,8 +12,51 @@ loader:
     needAll: true
     aseKey: "CUSTOMER_04.1347"
     tmp_root: *tmp_root
-  header_parser:
-    __type__: "AEBHeaderParser"
+  header_parsers:
+    - __type__: "AebHeaderParser"
+    - __type__: "DetHeaderParser"
+      classes:
+        - cls_idx: 0
+          cls_name: "car"
+          attr:
+            - attr_idx: 0
+              attr_name: "car"
+            - attr_idx: 1
+              attr_name: "bus"
+            - attr_idx: 2
+              attr_name: "truck"
+            - attr_idx: 3
+              attr_name: "car_reg"
+            - attr_idx: 4
+              attr_name: "car_big_reg"
+            - attr_idx: 5
+              attr_name: "car_front"
+            - attr_idx: 6
+              attr_name: "car_big_front"
+            - attr_idx: 7
+              attr_name: "tricyclist"
+            - attr_idx: 8
+              attr_name: "tricycle_reg"
+        - cls_idx: 1
+          cls_name: "person"
+          attr:
+            - attr_idx: 0
+              attr_name: "pedestrian"
+            - attr_idx: 1
+              attr_name: "motorcyclist"
+            - attr_idx: 2
+              attr_name: "bicyclist"
+            - attr_idx: 3
+              attr_name: "head"
+            - attr_idx: 4
+              attr_name: "two_wheeler"
+        - cls_idx: 2
+          cls_name: "crossing"
+          attr:
+            - attr_idx: 0
+              attr_name: "crossing"
+        - cls_idx: 3
+          cls_name: "reggreenlight"
 filters:
   - __type__: "PedestrianCrossingFilter"
     threshold: 0.6

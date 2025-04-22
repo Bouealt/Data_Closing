@@ -1,8 +1,9 @@
-from cv2 import log
+import functools
+from matplotlib.pylab import f
 import yaml
 import multiprocessing as mp
 from loguru import logger
-from typing import Dict, Optional, List
+from typing import Any, Dict, Optional, List
 from ..core.registry.registry import build_from_cfg
 from .abc_runner import ABCRunner
 from ..loader.abc_loader import ABCLoader
@@ -28,11 +29,15 @@ class SimpleRunner(ABCRunner):
 
         self._worker_pool = mp.Pool(self._workers)
 
+    @staticmethod
+    def apply_filter(filter: ABCFilter, data: Dict[str, Any]) -> Dict[str, Any]:
+        return filter.apply(data)
+
     def run(self):
         """
         运行数据处理流程.
         """
-        print("Running SimpleRunner")
+        logger.info("Running SimpleRunner")
         assert self._loader
         assert self._filters
         assert self._saver
@@ -45,13 +50,19 @@ class SimpleRunner(ABCRunner):
         # 视频数据以文件路径的形式进行传递，需要的 Filter 自行进行解析
         all_filters_result = []
         for loader_result in results:
-            filter_result_list = list(
-                self._worker_pool.map(
-                    lambda f: f.apply(loader_result),
-                    self._filters))
+            partial_apply_filter = functools.partial(
+                SimpleRunner.apply_filter, data=loader_result)  # type: ignore
+            # filter_result_list = list(
+            #     self._worker_pool.map(
+            #         partial_apply_filter,  # type: ignore
+            #         self._filters))
+            filter_result_list = [partial_apply_filter(f) for f in self._filters]
+            filter_results = {}
+            for filter_result in filter_result_list:
+                filter_results.update(filter_result)
             all_filters_result.append({
-                "raw_info": loader_result,
-                "filter_results": filter_result_list
+                **loader_result,
+                "filter_results": filter_results
             })
         self._saver.save(all_filters_result)
 
@@ -68,7 +79,7 @@ class SimpleRunner(ABCRunner):
         验证配置文件的合法性.
         """
         logger.info("checking config")
-        must_have_keys = ["loader", "filters", "saver", "loader.decoder", "loader.header_parser"]
+        must_have_keys = ["loader", "filters", "saver", "loader.decoder", "loader.header_parsers"]
         for key in must_have_keys:
             keys = key.split(".")
             config_section = self._config
