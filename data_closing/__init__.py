@@ -74,5 +74,5 @@ def cuda_device_count() -> int:
     """
     return _CUDA_DEVICE_COUNT
 
-logger.info(f"data closing version: {__version__}")
-logger.info(f"available gpu number: {_CUDA_DEVICE_COUNT}")
+logger.info(f"[data_closing] data closing version: {__version__}.")
+logger.info(f"[data_closing] available gpu number: {_CUDA_DEVICE_COUNT}.")

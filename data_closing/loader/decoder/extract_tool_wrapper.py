@@ -81,11 +81,10 @@ class ExtractToolWrapper:
         self.extract_tool_wrapper = ShellCommandWrapper(run_file)
 
     def decode(self, input_h264_path: str, out_mp4_path: str, out_json_path: str):
-        fname = os.path.split(os.path.abspath(input_h264_path))[-1]
-        fname = os.path.splitext(fname)[0]
+        fname = os.path.splitext(os.path.basename(out_mp4_path))[0]
         tmp_dir = os.path.join(self.tmp_root, fname)
-        if not os.path.exists(tmp_dir):
-            os.makedirs(tmp_dir)
+        os.makedirs(tmp_dir, exist_ok=True)
+        
         # ExtractTool 需要的输入文件
         input_json_path = os.path.join(tmp_dir, "input.json")
         with open(input_json_path, "w") as f:
