@@ -1,0 +1,55 @@
+- gallery_name: dl_abes
+  gallery_source:
+    - "AEB(private)"
+    - "SSLAD(public)"
+  gallery_author: data_closing
+  gallery_path:
+    # NOTE: RM private dataset, before 20250101
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_1
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_2
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_3
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_4
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_5
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_6
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_7
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_8
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_10
+    - /defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_11
+
+    # NOTE: RM private dataset, after 20250401
+    - /defaultShare/0nfs_defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_4
+    - /defaultShare/0nfs_defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_5
+    - /defaultShare/0nfs_defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_6
+    - /defaultShare/0nfs_defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_10
+    # - /defaultShare/0nfs_defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_7
+    # - /defaultShare/0nfs_defaultShare/data_closing/frames/aebs/aebs_ganglong_shengang_all_126w_frames_5f/batch_8
+
+    # NOTE: RM private dataset, before 20250101
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231128_frames_5f/batch_1
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231128_frames_5f/batch_2
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231128_frames_5f/batch_3
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231128_frames_5f/batch_4
+
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_1
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_2
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_3
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_4
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_5
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_6
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_7
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_8
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231220_frames_2s/batch_9
+
+    - /defaultShare/data_closing/frames/aebs/C40A_videos_231226_frames_5f/batch_1
+
+    # NOTE: public dataset
+    - /defaultShare/data_closing/frames/sslad_156w/batch_1
+    - /defaultShare/data_closing/frames/sslad_156w/batch_2
+    - /defaultShare/data_closing/frames/sslad_156w/batch_3
+    - /defaultShare/data_closing/frames/sslad_156w/batch_4
+    - /defaultShare/data_closing/frames/sslad_156w/batch_5
+    - /defaultShare/data_closing/frames/sslad_156w/batch_6
+    - /defaultShare/data_closing/frames/sslad_156w/batch_7
+    - /defaultShare/data_closing/frames/sslad_156w/batch_8
+    - /defaultShare/data_closing/frames/sslad_156w/batch_9
+    - /defaultShare/data_closing/frames/sslad_156w/batch_10
