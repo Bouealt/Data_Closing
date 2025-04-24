@@ -14,6 +14,21 @@ from ..core import utils
 
 @FILTER.register_module()
 class PedestrianCrossingFilter:
+    CLS_NAMES = [
+        # NOTE: Category definitions
+        # 1. Detection target categories:
+        #    (1) Used in visual detection and large-scale models: 'person', 'motorcyclist', 'bicyclist'
+        #    (2) 'person' includes occluded cases labeled as 'person_o'
+        #
+        # 2. Range and speed estimation categories:
+        #    (1) Applied in distance and velocity estimation modules: 'pedestrian', 'motorcyclist', 'bicyclist'
+        #    (2) 'bicyclist' includes both bicyclists and tricyclists
+        
+        'person',
+        'pedestrian',
+        # 'bicyclist',
+        # 'motorcyclist',
+    ]
     def __init__(self, threshold=0.5, *args, **kwargs):
         self.threshold = threshold
         self.tracker = SimpleSortTracker(max_age=10, n_init=3)
@@ -50,7 +65,7 @@ class PedestrianCrossingFilter:
         for header in det_headers:
             current_frame_pedestrian = []
             for det_roi in header["det_roi"]:
-                if det_roi["cls_name"] == "pedestrian":
+                if det_roi["cls_name"].lower() in self.CLS_NAMES:
                     current_frame_pedestrian.append(det_roi)
             current_tracks = self.tracker.update(current_frame_pedestrian)  # type: ignore
             for track in current_tracks:

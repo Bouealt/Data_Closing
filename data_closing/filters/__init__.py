@@ -1,1 +1,2 @@
 from .pedestrian_crossing import PedestrianCrossingFilter
+from .cyclist_crossing import CyclistCrossingFilter

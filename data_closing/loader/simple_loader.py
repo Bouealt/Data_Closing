@@ -34,6 +34,7 @@ class SimpleVideoLoader(ABCLoader):
         enable_deduplicate (bool): Whether to deduplicate files.
         enable_validate (bool): Whether to validate files.
         extensions (Tuple): Supported video extensions.
+        over_written (bool): Over-written decode results.
     """
     def __init__(
         self,
@@ -43,7 +44,8 @@ class SimpleVideoLoader(ABCLoader):
         intermediate_dir: str,
         enable_deduplicate: bool = True,
         enable_validate: bool = True,
-        extensions: Tuple[str, ...] = ('.h264', '.h265', ".264", ".265")
+        extensions: Tuple[str, ...] = ('.h264', '.h265', ".264", ".265"),
+        over_written: bool = True,
     ) -> None:
         super().__init__()
         self.directory = directory
@@ -51,6 +53,7 @@ class SimpleVideoLoader(ABCLoader):
         self.enable_deduplicate = enable_deduplicate
         self.enable_validate = enable_validate
         self.extensions = extensions
+        self.over_written = over_written
 
         self._header_parsers: List[ABCParser] = [
             build_from_cfg(
@@ -88,8 +91,17 @@ class SimpleVideoLoader(ABCLoader):
             
             output_mp4_path = f"{base_dir}.mp4"
             output_json_path = f"{base_dir}.json"
-            decode_result = self._decoder.decode(file, output_mp4_path, output_json_path)
-
+            if self.over_written:
+                decode_result = self._decoder.decode(file, output_mp4_path, output_json_path)
+            else:
+                if os.path.exists(output_mp4_path) and os.path.exists(output_json_path):
+                    logger.info(f"[Loader] Used cached result for: {file}.")
+                    decode_result = (output_mp4_path, output_json_path)
+                else:
+                    logger.warning(f"[Loader] Skipping cached result, output not found for: {file}.")
+                    decode_result = None  # explicitly set if file missing
+                    
+                
             h264_file_result = {"metainfo": {}}
             parsed_headers = {}
             if decode_result is not None:
