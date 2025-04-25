@@ -4,7 +4,7 @@ import argparse
 from tqdm import tqdm
 import numpy as np
 
-from engine.util import getlist, safe_mkdir, group_batch, safe_rmdir, safe_mkdir_rm
+from engine.utils import getlist, safe_mkdir, group_batch, safe_rmdir, safe_mkdir_rm
 from engine.chromadb import EngineChromaDB
 from loguru import logger
 
