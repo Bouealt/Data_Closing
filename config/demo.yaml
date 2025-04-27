@@ -63,6 +63,11 @@ filters:
   - __type__: "PedestrianCrossingFilter"
     threshold: 0.6
   - __type__: "ZebraCrossingFilter"
+    bbox_threshold: 0.3
+    required_frames: 25
+  - __type__: "PedestrianDensityFilter"
+    density_threshold: 15
+    num_frame_threshold: 8
 saver:
   __type__: "SimpleSaver"
   directory: "/liuzhuo/reps/data/demo_output"
