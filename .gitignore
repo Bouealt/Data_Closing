@@ -129,3 +129,6 @@ venv.bak/
 cython_debug/
 
 !data_closing/loader/bin/**/*
+
+*core.*
+*whl
