@@ -4,9 +4,7 @@ import multiprocessing as mp
 from loguru import logger
 from typing import Dict, Optional, List
 
-<<<<<<< HEAD:data_closing/runner/raw_video_runner.py
 from .abc_runner import ABCRunner
-
 from ..core.registry.registry import build_from_cfg
 from ..loader.abc_loader import ABCLoader
 from ..filters.abc_filter import ABCFilter
