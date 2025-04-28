@@ -1,10 +1,10 @@
 __type__: "SimpleRunner"
 loader:
   __type__: "SimpleVideoLoader"
-  directory: "data/demo"
+  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test"
   enable_deduplicate: true
   enable_validate: true
-  intermediate_dir: &tmp_root "/tmp/data_closing/intermediate"
+  intermediate_dir: &tmp_root "/liuzhuo/reps/data"
   decoder:
     __type__: "ExtractToolWrapper"
     needMp4: true
@@ -57,9 +57,17 @@ loader:
               attr_name: "crossing"
         - cls_idx: 3
           cls_name: "reggreenlight"
+        - cls_idx: 4
+          cls_name: "zebra_crossing"
 filters:
   - __type__: "PedestrianCrossingFilter"
     threshold: 0.6
+  - __type__: "ZebraCrossingFilter"
+    bbox_threshold: 0.3
+    required_frames: 25
+  - __type__: "PedestrianDensityFilter"
+    density_threshold: 15
+    num_frame_threshold: 8
 saver:
   __type__: "SimpleSaver"
-  directory: "data/demo_output"
+  directory: "/liuzhuo/reps/data/demo_output"

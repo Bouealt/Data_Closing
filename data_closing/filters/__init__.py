@@ -1,2 +1,4 @@
 from .pedestrian_crossing import PedestrianCrossingFilter
 from .cyclist_crossing import CyclistCrossingFilter
+from .zebra_crossing import ZebraCrossingFilter
+from .crowd_density_scene import PedestrianDensityFilter
