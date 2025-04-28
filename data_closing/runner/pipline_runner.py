@@ -4,7 +4,7 @@ import multiprocessing as mp
 from loguru import logger
 from typing import Dict, Optional, List
 
-from ..runner.abc_runner import ABCRunner
+from .abc_runner import ABCRunner
 from ..core.registry.registry import build_from_cfg
 from ..loader.abc_loader import ABCLoader
 from ..filters.abc_filter import ABCFilter
