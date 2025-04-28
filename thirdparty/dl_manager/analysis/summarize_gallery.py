@@ -181,4 +181,4 @@ if __name__ == "__main__":
         count = result_data.get(path, 0)
         print(f"| `{path}` | {count} |")
 
-    print(f"| **Total** | **{result['__total__']}** |")
+    print(f"| **Total** | **{result_data['__total__']}** |")

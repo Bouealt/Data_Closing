@@ -23,7 +23,7 @@ logger.add(sys.stderr, level="INFO")
 
 
 from . import extractor, loader, runner, filters, saver
-from .runner import SimpleRunner, PipelineRunner
+from .runner import SimpleRunner, RawVideoRunner
 
 from .utils.availability_utils import _is_package_available
 
