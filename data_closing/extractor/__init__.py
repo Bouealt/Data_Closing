@@ -1,3 +1,3 @@
-from .det_extractor_gdino import DetGDINOExtractor, DetGDINOVPTExtractor
+from .det_extractor_gdino import DetGdinoExtractor, DetGDINOVPTExtractor
 
-__all__ = ["DetGDINOExtractor", "DetGDINOVPTExtractor"]
+__all__ = ["DetGdinoExtractor", "DetGDINOVPTExtractor"]

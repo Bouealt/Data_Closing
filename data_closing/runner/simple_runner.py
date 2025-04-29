@@ -1,3 +1,4 @@
+import copy
 import functools
 from matplotlib.pylab import f
 import yaml
@@ -6,11 +7,12 @@ from loguru import logger
 from typing import Any, Dict, Optional, List
 from ..core.registry.registry import build_from_cfg
 from .abc_runner import ABCRunner
+from ..extractor.abc_extractor import ABCExtractor
 from ..loader.abc_loader import ABCLoader
 from ..filters.abc_filter import ABCFilter
 from ..saver.abc_saver import ABCSaver
 
-from ..registry import FILTER, LOADER, SAVER
+from ..registry import FILTER, LOADER, SAVER, EXTRACTOR
 
 
 class SimpleRunner(ABCRunner):
@@ -19,6 +21,7 @@ class SimpleRunner(ABCRunner):
         self._workers = kwargs.get("workers", 1)
 
         self._loader: Optional[ABCLoader] = None
+        self._extractors: Optional[List[ABCExtractor]] = None
         self._filters: Optional[List[ABCFilter]] = None
         self._saver: Optional[ABCSaver] = None
 
@@ -45,6 +48,13 @@ class SimpleRunner(ABCRunner):
         # 1. 从 h264 视频中解析出 json + mp4 数据
         # 并加载对应的 json 帧头数据
         results = self._loader.load()
+        if self._extractors:
+            for result in results:
+                result["extractor_results"] = {}
+                for extractor in self._extractors:
+                    # FIXME: 这里是否真的需要使用 deepcopy？
+                    extractor_result = extractor.apply(copy.deepcopy(result))
+                    result["extractor_results"].update(**extractor_result)
 
         # 2. 对每个视频的帧头+MP4 数据进行过滤
         # 视频数据以文件路径的形式进行传递，需要的 Filter 自行进行解析
@@ -99,6 +109,18 @@ class SimpleRunner(ABCRunner):
         else:
             logger.info("building loader")
             self._loader = build_from_cfg(self._config["loader"], LOADER)
+
+        if self._config is not None and "extractors" in self._config:
+            logger.info("building extractors")
+            extractor_cfgs = self._config["extractors"]
+            if isinstance(extractor_cfgs, dict):
+                self._extractors = [build_from_cfg(extractor_cfgs, EXTRACTOR)]
+            else:
+                self._extractors = [
+                    build_from_cfg(extractor_cfg, EXTRACTOR) for extractor_cfg in extractor_cfgs
+                ]
+        else:
+            logger.info("No extractors specified in config")
 
         # 创建 filters
         if "filters" not in self._config:
