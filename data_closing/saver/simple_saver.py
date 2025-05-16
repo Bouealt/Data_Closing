@@ -1,3 +1,4 @@
+from loguru import logger
 from .abc_saver import ABCSaver
 from ..registry import SAVER
 from .. import const
@@ -6,10 +7,40 @@ import shutil
 import json
 
 
+def move_with_overwrite(
+    dst_path: str,
+    src_path: str,
+    overwrite: bool = False
+) -> None:
+    if os.path.normpath(dst_path) == os.path.normpath(src_path):
+        return
+    if os.path.exists(dst_path) and not overwrite:
+        logger.warning(
+            f"[Saver] File already exists, skipping: {dst_path}, you can set overwrite=True to force overwrite."
+        )
+    else:
+        shutil.move(src_path, dst_path)
+
+
+def save_json_with_overwrite(
+    dst_path: str,
+    data: dict,
+    overwrite: bool = False
+) -> None:
+    if os.path.exists(dst_path) and not overwrite:
+        logger.warning(
+            f"[Saver] File already exists, skipping: {dst_path}, you can set overwrite=True to force overwrite."
+        )
+    else:
+        with open(dst_path, "w") as fp:
+            json.dump(data, fp, indent=2, ensure_ascii=False)
+
+
 @SAVER.register_module()
 class SimpleSaver(ABCSaver):
-    def __init__(self, directory: str):
+    def __init__(self, directory: str, overwrite: bool = False):
         self.directory = directory
+        self.overwrite = overwrite
 
     def save(self, data):
         if not os.path.exists(self.directory):
@@ -29,9 +60,12 @@ class SimpleSaver(ABCSaver):
             dst_parsed_headers_path = f"{dst_base}.{const.FILE_SUFFIX_PARSED}"
             dst_filter_results = f"{dst_base}.{const.FILE_SUFFIX_FILTER}"
 
-            shutil.move(mp4_path, dst_mp4_path)
-            shutil.move(meta_info["json_file"], raw_json_path)
-            with open(dst_parsed_headers_path, "w") as fp:
-                json.dump(parsed_headers, fp, indent=2, ensure_ascii=False)
-            with open(dst_filter_results, "w") as fp:
-                json.dump(filter_results, fp, indent=2, ensure_ascii=False)
+            move_with_overwrite(mp4_path, dst_mp4_path)
+            move_with_overwrite(meta_info["json_file"], raw_json_path)
+
+            save_json_with_overwrite(
+                dst_parsed_headers_path, parsed_headers, self.overwrite
+            )
+            save_json_with_overwrite(
+                dst_filter_results, filter_results, self.overwrite
+            )
