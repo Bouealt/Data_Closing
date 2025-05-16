@@ -1,5 +1,6 @@
 from .abc_saver import ABCSaver
 from ..registry import SAVER
+from .. import const
 import os
 import shutil
 import json
@@ -24,9 +25,9 @@ class SimpleSaver(ABCSaver):
             dst_base = os.path.join(self.directory, fname)
 
             dst_mp4_path = f"{dst_base}.mp4"
-            raw_json_path = f"{dst_base}.raw.json"
-            dst_parsed_headers_path = f"{dst_base}.parsed.json"
-            dst_filter_results = f"{dst_base}.filters.json"
+            raw_json_path = f"{dst_base}.{const.FILE_SUFFIX_RAW}"
+            dst_parsed_headers_path = f"{dst_base}.{const.FILE_SUFFIX_PARSED}"
+            dst_filter_results = f"{dst_base}.{const.FILE_SUFFIX_FILTER}"
 
             shutil.move(mp4_path, dst_mp4_path)
             shutil.move(meta_info["json_file"], raw_json_path)
