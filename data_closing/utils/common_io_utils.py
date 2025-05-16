@@ -19,6 +19,7 @@ from omegaconf import ListConfig
 from functools import lru_cache
 from loguru import logger
 
+
 def load_xml(file_path: str) -> Optional[ET.Element]:
     """
     Load and parse an XML file.
@@ -36,6 +37,7 @@ def load_xml(file_path: str) -> Optional[ET.Element]:
         logger.error(f"Failed to parse XML file {file_path}: {e}")
         return None
 
+
 def load_json(file_path: str) -> dict:
     """
     Load data from a JSON file.
@@ -49,6 +51,7 @@ def load_json(file_path: str) -> dict:
     with open(file_path, 'r', encoding='utf-8') as f:
         return json.load(f)
 
+
 def save_json(file_path: str, data: dict) -> None:
     """
     Save data to a JSON file.
@@ -59,6 +62,7 @@ def save_json(file_path: str, data: dict) -> None:
     """
     with open(file_path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
+
 
 @lru_cache(maxsize=None)
 def load_json_cached(file_path: str) -> Optional[dict]:
@@ -77,6 +81,7 @@ def load_json_cached(file_path: str) -> Optional[dict]:
         logger.error(f"Error loading JSON file {file_path}: {e}")
         return None
 
+
 def load_pickle(file_path: str) -> object:
     """
     Load a serialized object from a pickle file.
@@ -90,6 +95,7 @@ def load_pickle(file_path: str) -> object:
     with open(file_path, 'rb') as f:
         return pickle.load(f)
 
+
 def save_pickle(file_path: str, data: object) -> None:
     """
     Save a Python object to a pickle file.
@@ -100,6 +106,7 @@ def save_pickle(file_path: str, data: object) -> None:
     """
     with open(file_path, 'wb') as f:
         pickle.dump(data, f)
+
 
 def load_aitxt(file_path: str) -> List[str]:
     """
@@ -114,8 +121,9 @@ def load_aitxt(file_path: str) -> List[str]:
     with open(file_path, "r", encoding='gbk') as f:
         return [line.strip() for line in f]
 
-def get_file_list(dir_paths: Union[str, List[str]],
-                   extensions: Union[str, List[str]]) -> Tuple[List[str], List[str]]:
+
+def get_file_list(dir_paths: Union[str, List[str]], extensions: Union[str,
+                  List[str], Tuple[str, ...]]) -> Tuple[List[str], List[str]]:
     """
     Retrieve file paths and names with specified extensions from directories.
 
@@ -133,7 +141,7 @@ def get_file_list(dir_paths: Union[str, List[str]],
     if isinstance(extensions, str):
         extensions = [extensions]
 
-    extensions = {ext.lower() for ext in extensions}
+    extensions = [ext.lower() for ext in extensions]
 
     file_paths, file_names = [], []
     for dir_path in dir_paths:
@@ -149,6 +157,7 @@ def get_file_list(dir_paths: Union[str, List[str]],
                     file_names.append(name)
 
     return file_paths, file_names
+
 
 def standardize_file_name(file_name: str) -> Tuple[bool, str]:
     """
@@ -183,9 +192,10 @@ def standardize_file_name(file_name: str) -> Tuple[bool, str]:
 
     return is_legal, standardized_name.lower()
 
-def calculate_file_hash(file_path: str, 
-                         hash_algorithm: str = 'md5', 
-                         buffer_size: int = 8192 * 10) -> str:
+
+def calculate_file_hash(file_path: str,
+                        hash_algorithm: str = 'md5',
+                        buffer_size: int = 8192 * 10) -> str:
     """
     Compute hash of a file using specified algorithm.
 
