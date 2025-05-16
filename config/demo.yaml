@@ -1,10 +1,12 @@
 __type__: "SimpleRunner"
 loader:
   __type__: "SimpleVideoLoader"
-  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test"
+#  directory: "/defaultShare/data_closing/scenes/aebs/case_taix_aeb/shenzheng_20250223-20250224_test_264"
+#  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test"
+  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224"
   enable_deduplicate: true
   enable_validate: true
-  intermediate_dir: &tmp_root "/liuzhuo/reps/data"
+  intermediate_dir: &tmp_root "/liuzhuo/reps/data/video"
   decoder:
     __type__: "ExtractToolWrapper"
     needMp4: true
@@ -61,8 +63,8 @@ loader:
           cls_name: "zebra_crossing"
 extractors:
   - __type__: "DetGdinoExtractor"
-    config_path: data/weights/gdino_pretrain_or_finetune_1.7w_aebs.py
-    checkpoint_path: data/weights/v1.1/gdino_pretrain_1.7w_aebs_zero_shot_59.4.pth
+    config_path: /liuzhuo/reps/models/close_set_24cls/rm_grounding_dino_swin-l_pretrain_all.py
+    checkpoint_path: /liuzhuo/reps/models/close_set_24cls/epoch_12.pth
     prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
     pref_score_thr: 0.30
     device: "cuda:0"
@@ -73,6 +75,55 @@ extractors:
         cls_name: bus
       - cls_idx: 2
         cls_name: truck
+      - cls_idx: 3
+        cls_name: tricycle
+      - cls_idx: 4
+        cls_name: bicycle
+      - cls_idx: 5
+        cls_name: motorcycle
+      - cls_idx: 6
+        cls_name: person
+      - cls_idx: 7
+        cls_name: bicyclist
+      - cls_idx: 8
+        cls_name: motorcyclist
+      - cls_idx: 9
+        cls_name: tricyclist
+      - cls_idx: 10
+        cls_name: zebra_crossing
+      - cls_idx: 11
+        cls_name: car_reg
+      - cls_idx: 12
+        cls_name: car_big_reg
+      - cls_idx: 13
+        cls_name: car_front
+      - cls_idx: 14
+        cls_name: car_big_front
+      - cls_idx: 15
+        cls_name: tricycle_reg
+      - cls_idx: 16
+        cls_name: upspeed
+      - cls_idx: 17
+        cls_name: unspeed
+      - cls_idx: 18
+        cls_name: downspeed
+      - cls_idx: 19
+        cls_name: height
+      - cls_idx: 20
+        cls_name: other_sign
+      - cls_idx: 21
+        cls_name: bridge
+      - cls_idx: 22
+        cls_name: trafficlight
+      - cls_idx: 23
+        cls_name: license
+  - __type__: "DetVlmExtractor"
+    text: [ "I have three questions below, please just pick the answer in brackets after each question to output, 1. Is there a toll booth in the video ( True toll booth, Flase toll booth)? 2. Is there a tunnel in the video (True tunnel, Flase tunnel)? 3.Are there other types of vehicles in the video? (Van, Pickup, Truck, Trailer, Construction Vehicle, Emergency Vehicle, Tanker, Garbage Truck , False)", "I have two questions below, please just pick the answer in brackets after each question to output, 1.Is there a construction zone on the road in the video (True construction zone, Flase construction zone)? 2. Is there a Loaded tricycles (True loaded tricycles, Flase loaded tricycles)","I have four questions below, please just pick the answer in brackets after each question to output, 1. What is the weather like in the video (sunny, cloudy, rainy, snowy, foggy)? 2. What are the lighting conditions (strong backlighting, low light, street light, oncoming headlights, normal light)? 3. What are the road types and conditions (dry road, wet road, snow paved road, city road, highway, urban road, urban village road)? 4. What is the approximate time of day in the video (dawn, noon, dusk, night)?","I have a questions below, please just pick the answer in brackets after each question to output,  1. Is there a bus stop on the side of the road in the video (True bus stop, Flase bus stop)?",]
+    checkpoint_path: "/liuzhuo/reps/Qwen/Qwen2-VL-7B-Instruct"
+  - __type__: "DetSceneExtractor"
+    small_pth: '/liuzhuo/reps/models/scene_epoches_32.pth'
+  - __type__: "DetAbnormalExtractor"
+    checkpoint_path: "/liuzhuo/reps/models/recognizer_occlusion_aebs_exp0412.pth"
 filters:
   - __type__: "PedestrianCrossingFilter"
     threshold: 0.6
@@ -82,6 +133,16 @@ filters:
   - __type__: "PedestrianDensityFilter"
     density_threshold: 15
     num_frame_threshold: 8
+  - __type__: "AbnormalSceneFilter"
+    neg_thr: 0.7
+    cls_num: 2
+    abnormal_count_thre: 20
+    model_path: "/liuzhuo/reps/models/recognizer_occlusion_aebs_exp0412.pth"
+  - __type__: "ClassifySceneFilter"
+    small_pth: '/liuzhuo/reps/models/scene_epoches_32.pth'
+  - __type__: "VlmSceneFilter"
+  - __type__: "TurnLeftFilter"
+  - __type__: "ErrorMatchFilter"
 saver:
   __type__: "SimpleSaver"
-  directory: "/liuzhuo/reps/data/demo_output"
+  directory: "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224"

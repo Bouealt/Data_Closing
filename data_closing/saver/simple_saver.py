@@ -3,6 +3,7 @@ from ..registry import SAVER
 import os
 import shutil
 import json
+import numpy as np
 
 
 @SAVER.register_module()
@@ -15,7 +16,10 @@ class SimpleSaver(ABCSaver):
             os.makedirs(self.directory)
         for video_result in data:
             meta_info = video_result["metainfo"]
-            parsed_headers = video_result["parsed_headers"]
+            parsed_headers = {
+                "parsed_headers": video_result["parsed_headers"],
+                "extractor_results": video_result["extractor_results"]
+            }
             filter_results = video_result["filter_results"]
             mp4_path = meta_info["video_file"]
 
@@ -31,3 +35,6 @@ class SimpleSaver(ABCSaver):
                 json.dump(parsed_headers, fp, indent=2, ensure_ascii=False)
             with open(dst_filter_results, "w") as fp:
                 json.dump(filter_results, fp, indent=2, ensure_ascii=False)
+
+
+
