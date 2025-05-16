@@ -74,11 +74,21 @@ class SimpleRunner(ABCRunner):
                     # FIXME: 这里是否真的需要使用 deepcopy？
                     extractor_result = extractor.apply(copy.deepcopy(result))
                     result["extractor_results"].update(**extractor_result)
-
+        parsed_results = []
+        # 在这里剔除掉没有解析成功的结果（包括读取失败、解析失败、没有感知增强的结果等）
+        for result in results:
+            if result["metainfo"]["is_parsed_success"] or (
+                "extractor_results" in result and len(
+                    result["extractor_results"]) > 0):
+                parsed_results.append(result)
+            else:
+                file = result["metainfo"]["video_file"]
+                logger.warning(
+                    f"Video file {file} is not parsed or extracted successfully, skipping.")
         # 2. 对每个视频的帧头+MP4 数据进行过滤
         # 视频数据以文件路径的形式进行传递，需要的 Filter 自行进行解析
         all_filters_result = []
-        for loader_result in results:
+        for loader_result in parsed_results:
             partial_apply_filter = functools.partial(
                 SimpleRunner.apply_filter, data=loader_result)  # type: ignore
             # filter_result_list = list(
