@@ -44,12 +44,19 @@ class RawVideoRunner(ABCRunner):
         # Step 2: Apply filters on each result
         all_extractor_results = []
         for loader_result in results:
-            extractor_result_list = list(
-                self._worker_pool.map(
-                    lambda f: f.apply(loader_result),
-                    self._extractors
-                )
-            )
+            # extractor_result_list = list(
+            #     self._worker_pool.map(
+            #         lambda f: f.apply(loader_result),
+            #         self._extractors
+            #     )
+            # )
+            extractor_result_list = []
+            # 遍历所有 extractor 逐个处理
+            for extractor in self._extractors:
+                # 直接调用 apply 方法
+                result = extractor.apply(loader_result)
+                extractor_result_list.append(result)
+
             all_extractor_results.append({
                 "raw_info": loader_result,
                 "extractor_results": extractor_result_list

@@ -1,83 +1,85 @@
-__type__: "RawVideoRunner"
-loader:
-  __type__: "RawVideoLoader"
-  directory: "/qsjiang/dataclosing/tmp/data_closing/demo_output_test"
-  enable_deduplicate: false
-  enable_validate: true
-  over_written: false # fast inference
-  intermediate_dir: &tmp_root "/qsjiang/dataclosing/tmp/data_closing/intermediate"
-extractor:
-  - __type__: "DetGDINOExtractor"
-    config_path: "/defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_or_finetune_1.7w_aebs.py"
-    checkpoint_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_1.7w_aebs_zero_shot_56.9_finetune_56.9.pth
-    prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ." # all classes
-    pref_score_thr: 0.30
-    device: "cuda:0"
-    classes: # option class
-      - cls_idx: 0
-        cls_name: car
-      - cls_idx: 1
-        cls_name: bus
-      - cls_idx: 2
-        cls_name: truck
-      # - cls_idx: 3
-      #   cls_name: tricycle
-      # - cls_idx: 4
-      #   cls_name: bicycle
-      # - cls_idx: 5
-      #   cls_name: motorcycle
-      # - cls_idx: 6
-      #   cls_name: car_reg
-      # - cls_idx: 7
-      #   cls_name: car_big_reg
-      # - cls_idx: 8
-      #   cls_name: car_front
-      # - cls_idx: 9
-      #   cls_name: car_big_front
-      # - cls_idx: 10
-      #   cls_name: tricycle_reg
-      # - cls_idx: 11
-      #   cls_name: upspeed
-      # - cls_idx: 12
-      #   cls_name: unspeed
-      # - cls_idx: 13
-      #   cls_name: downspeed
-      # - cls_idx: 14
-      #   cls_name: height
-      # - cls_idx: 15
-      #   cls_name: other_sign
-      # - cls_idx: 16
-      #   cls_name: person
-      # - cls_idx: 17
-      #   cls_name: bicyclist
-      # - cls_idx: 18
-      #   cls_name: motorcyclist
-      # - cls_idx: 19
-      #   cls_name: tricyclist
-      # - cls_idx: 20
-      #   cls_name: zebra_crossing
-      # - cls_idx: 21
-      #   cls_name: bridge
-      # - cls_idx: 22
-      #   cls_name: traffic_light
-      # - cls_idx: 23
-      #   cls_name: license
+runner:
+  __type__: "RawVideoRunner"
+  loader:
+    __type__: "RawVideoLoader"
+    directory: "/liuzhuo/reps/data/raw_video_test"
+    enable_deduplicate: false
+    enable_validate: true
+    over_written: false # fast inference
+    intermediate_dir: &tmp_root "/liuzhuo/reps/data"
+  extractor:
+    - __type__: "DetGdinoExtractor"
+      config_path: "/liuzhuo/reps/models/close_set_24cls/rm_grounding_dino_swin-l_pretrain_all.py"
+      checkpoint_path: /liuzhuo/reps/models/close_set_24cls/epoch_12.pth
+      prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . traffic_light . license ." # all classes
+      pref_score_thr: 0.30
+      device: "cuda:0"
+      classes: # option class
+        - cls_idx: 0
+          cls_name: car
+        - cls_idx: 1
+          cls_name: bus
+        - cls_idx: 2
+          cls_name: truck
+        - cls_idx: 3
+          cls_name: tricycle
+        - cls_idx: 4
+          cls_name: bicycle
+        - cls_idx: 5
+          cls_name: motorcycle
+        - cls_idx: 6
+          cls_name: car_reg
+        - cls_idx: 7
+          cls_name: car_big_reg
+        - cls_idx: 8
+          cls_name: car_front
+        - cls_idx: 9
+          cls_name: car_big_front
+        - cls_idx: 10
+          cls_name: tricycle_reg
+        - cls_idx: 11
+          cls_name: upspeed
+        - cls_idx: 12
+          cls_name: unspeed
+        - cls_idx: 13
+          cls_name: downspeed
+        - cls_idx: 14
+          cls_name: height
+        - cls_idx: 15
+          cls_name: other_sign
+        - cls_idx: 16
+          cls_name: person
+        - cls_idx: 17
+          cls_name: bicyclist
+        - cls_idx: 18
+          cls_name: motorcyclist
+        - cls_idx: 19
+          cls_name: tricyclist
+        - cls_idx: 20
+          cls_name: zebra_crossing
+        - cls_idx: 21
+          cls_name: bridge
+        - cls_idx: 22
+          cls_name: traffic_light
+        - cls_idx: 23
+          cls_name: license
 
-  - __type__: "DetGDINOVPTExtractor"
-    config_path: "/defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_or_finetune_1.7w_aebs.py"
-    checkpoint_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_1.7w_aebs_zero_shot_56.9_finetune_56.9.pth
-    prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ." # all classes
-    pref_score_thr: 0.30
-    device: "cuda:0"
-    classes: # option class
-      - cls_idx: 0
-        cls_name: car
-      - cls_idx: 1
-        cls_name: bus
-      - cls_idx: 2
-        cls_name: truck
+  #  - __type__: "DetGDINOVPTExtractor"
+  #    config_path: "/defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_or_finetune_1.7w_aebs.py"
+  #    checkpoint_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_1.7w_aebs_zero_shot_56.9_finetune_56.9.pth
+  #    prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ." # all classes
+  #    pref_score_thr: 0.30
+  #    device: "cuda:0"
+  #    classes: # option class
+  #      - cls_idx: 0
+  #        cls_name: car
+  #      - cls_idx: 1
+  #        cls_name: bus
+  #      - cls_idx: 2
+  #        cls_name: truck
+  #
 
-saver:
-  __type__: "SimpleSaver"
-  # directory: "/qsjiang/dataclosing/tmp/data_closing/demo_output"
-  directory: "/qsjiang/dataclosing/tmp/data_closing/demo_output_test/raw_video"
+  saver:
+    __type__: "LMSaver"
+    # directory: "/qsjiang/dataclosing/tmp/data_closing/demo_output"
+    directory: "/liuzhuo/reps/data/demo_output_0507"
