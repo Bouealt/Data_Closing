@@ -60,8 +60,8 @@ class SimpleSaver(ABCSaver):
             dst_parsed_headers_path = f"{dst_base}.{const.FILE_SUFFIX_PARSED}"
             dst_filter_results = f"{dst_base}.{const.FILE_SUFFIX_FILTER}"
 
-            move_with_overwrite(mp4_path, dst_mp4_path)
-            move_with_overwrite(meta_info["json_file"], raw_json_path)
+            move_with_overwrite(mp4_path, dst_mp4_path, self.overwrite)
+            move_with_overwrite(meta_info["json_file"], raw_json_path, self.overwrite)
 
             save_json_with_overwrite(
                 dst_parsed_headers_path, parsed_headers, self.overwrite
