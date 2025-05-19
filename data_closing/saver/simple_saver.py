@@ -47,7 +47,10 @@ class SimpleSaver(ABCSaver):
             os.makedirs(self.directory)
         for video_result in data:
             meta_info = video_result["metainfo"]
-            parsed_headers = video_result["parsed_headers"]
+            parsed_headers = {
+                "parsed_headers": video_result["parsed_headers"],
+                "extractor_results": video_result["extractor_results"]
+            }
             filter_results = video_result["filter_results"]
             mp4_path = meta_info["video_file"]
             # raw_json_path = meta_info["json_file"]
