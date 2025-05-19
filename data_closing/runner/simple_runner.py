@@ -8,6 +8,7 @@ import multiprocessing as mp
 from loguru import logger
 from typing import Any, Dict, Optional, List, Tuple
 
+from .. import const
 from .abc_runner import ABCRunner
 from ..core.registry.registry import build_from_cfg
 from ..extractor.abc_extractor import ABCExtractor
@@ -27,15 +28,19 @@ class SimpleRunner(ABCRunner):
     def __init__(
         self,
         directory,
+        output_directory,
         enable_deduplicate=True,
         enable_validate=True,
         extensions: Tuple[str, ...] = ('.h264', '.h265', ".264", ".265"),
+        resume: bool = False,
         **kwargs,
     ) -> None:
         self.directory = directory
+        self.output_directory = output_directory
         self.enable_deduplicate = enable_deduplicate
         self.enable_validate = enable_validate
         self.extensions = extensions
+        self.resume = resume
 
         self._workers = kwargs.get("workers", 1)
         self._config = kwargs
@@ -118,6 +123,29 @@ class SimpleRunner(ABCRunner):
         video_files = (
             self._validate(video_files) if self.enable_validate else video_files
         )
+        # 在启用 resume 的情况下，跳过已经完成的处理。即：
+        # 1: 在 self.out_directory 下存在 f"视频文件名.{const.FILE_SUFFIX_VIDEO}"
+        # 2: 在 self.out_directory 下存在 f"视频文件名.{const.FILE_SUFFIX_RAW}"
+        # 3: 在 self.out_directory 下存在 f"视频文件名.{const.FILE_SUFFIX_PARSED}"
+        # 4: 在 self.out_directory 下存在 f"视频文件名.{const.FILE_SUFFIX_FILTER}"
+        #
+        # 以上的条件如果有任意一个未满足，即需要处理该视频文件。
+        if self.resume:
+            video_files_to_process = []
+            for file in video_files:
+                # 服了。。。ExtractTool 输出的文件名居然是小写的
+                basename = os.path.splitext(os.path.basename(file))[0].lower()
+                if not os.path.exists(
+                    os.path.join(self.output_directory, f"{basename}.{const.FILE_SUFFIX_VIDEO}")
+                ) or not os.path.exists(
+                    os.path.join(self.output_directory, f"{basename}.{const.FILE_SUFFIX_RAW}")
+                ) or not os.path.exists(
+                    os.path.join(self.output_directory, f"{basename}.{const.FILE_SUFFIX_PARSED}")
+                ) or not os.path.exists(
+                    os.path.join(self.output_directory, f"{basename}.{const.FILE_SUFFIX_FILTER}")
+                ):
+                    video_files_to_process.append(file)
+            video_files = video_files_to_process
         logger.info(
             f"Remaining {len(video_files)} valid and unique video files."
         )
@@ -208,6 +236,7 @@ class SimpleRunner(ABCRunner):
         # (1) fastup or other efficent method.
         # (2) global dedup.
         """
+        # FIXME: 这里提前对文件列表进行去重时会读取所有的文件，可能会非常缓慢，且是重复读取。
         seen_hashes = set()
         unique_files = []
         for file_path in tqdm.tqdm(video_files, desc="Deduplicating files", unit="file"):

@@ -2,8 +2,10 @@ runner:
   __type__: "PipelineRunner"
   workers: 3
   directory: "data/demo"
+  output_directory: &output_directory "data/demo_output"
   enable_deduplicate: true
   enable_validate: true
+  resume: true # 跳过已经完成的文件。（即 output_directory 已存在完整的输出）
   loader:
     __type__: "SimplePipelineLoader"
     intermediate_dir: &tmp_root "/tmp/data_closing"
@@ -86,4 +88,4 @@ runner:
       num_frame_threshold: 8
   saver:
     __type__: "SimpleSaver"
-    directory: "data/demo_output"
+    directory: *output_directory
