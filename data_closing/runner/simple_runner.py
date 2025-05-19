@@ -17,7 +17,8 @@ from ..filters.abc_filter import ABCFilter
 from ..saver.abc_saver import ABCSaver
 from ..utils.common_io_utils import (
     calculate_file_hash,
-    get_file_list
+    get_file_list,
+    standardize_file_name
 )
 
 from ..registry import FILTER, LOADER, RUNNER, SAVER, EXTRACTOR
@@ -135,6 +136,7 @@ class SimpleRunner(ABCRunner):
             for file in video_files:
                 # 服了。。。ExtractTool 输出的文件名居然是小写的
                 basename = os.path.splitext(os.path.basename(file))[0].lower()
+                _, basename = standardize_file_name(basename)
                 if not os.path.exists(
                     os.path.join(self.output_directory, f"{basename}.{const.FILE_SUFFIX_VIDEO}")
                 ) or not os.path.exists(
