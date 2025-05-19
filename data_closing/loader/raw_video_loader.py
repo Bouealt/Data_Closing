@@ -9,7 +9,7 @@ from timeit import default_timer as timer
 from .. import const
 from ..core.registry.registry import build_from_cfg
 from .abc_loader import ABCLoader, PARSER, DECODER
-from .simple_loader import SimpleVerticalLoader
+from .simple_loader import SimplePipelineLoader
 from .decoder.extract_tool_wrapper import ExtractToolWrapper
 from .parser.abc_parser import ABCParser
 from ..registry import LOADER
@@ -21,7 +21,7 @@ from ..utils.common_io_utils import (
 
 
 @LOADER.register_module()
-class RawVerticalLoader(ABCLoader):
+class RawPipelineLoader(ABCLoader):
     METAINFO_REQ_KEYS = (const.FILE_SUFFIX_PARSED, const.FILE_SUFFIX_RAW)
 
     def load(self, video_path) -> List[Dict[str, Any]]:
@@ -132,7 +132,7 @@ class RawVideoLoader(ABCLoader):
     ):
         super().__init__()
         self.over_written = over_written
-        self._loader_instance = RawVerticalLoader()
+        self._loader_instance = RawPipelineLoader()
 
     def load(self, video_files) -> List[Dict[str, Any]]:
         """

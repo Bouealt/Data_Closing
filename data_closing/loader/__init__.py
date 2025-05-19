@@ -1,11 +1,11 @@
 from . import parser
 from . import decoder
-from .simple_loader import SimpleVideoLoader, SimpleVerticalLoader
-from .raw_video_loader import RawVideoLoader, RawVerticalLoader
+from .simple_loader import SimpleVideoLoader, SimplePipelineLoader
+from .raw_video_loader import RawVideoLoader, RawPipelineLoader
 
 __all__ = [
     "SimpleVideoLoader",
-    "SimpleVerticalLoader",
+    "SimplePipelineLoader",
     "RawVideoLoader",
-    "RawVerticalLoader",
+    "RawPipelineLoader",
 ]

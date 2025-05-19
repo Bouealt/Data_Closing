@@ -18,7 +18,7 @@ from ..utils.common_io_utils import (
 
 
 @LOADER.register_module()
-class SimpleVerticalLoader(ABCLoader):
+class SimplePipelineLoader(ABCLoader):
     """
     SimpleVerticalLoader 读取单个视频进行处理，和原来的 SimpleVideoLoader 结合使用。
     或者在 Pipeline 中使用
@@ -110,7 +110,7 @@ class SimpleVideoLoader(ABCLoader):
         super().__init__()
         self.intermediate_dir = intermediate_dir
         self.over_written = over_written
-        self._loader_instance = SimpleVerticalLoader(
+        self._loader_instance = SimplePipelineLoader(
             intermediate_dir=intermediate_dir,
             header_parsers=header_parsers,
             decoder=decoder,
