@@ -8,8 +8,8 @@ import json
 
 
 def move_with_overwrite(
-    dst_path: str,
     src_path: str,
+    dst_path: str,
     overwrite: bool = False
 ) -> None:
     if os.path.normpath(dst_path) == os.path.normpath(src_path):
