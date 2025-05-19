@@ -1,87 +1,88 @@
-__type__: "SimpleRunner"
-loader:
-  __type__: "SimpleVideoLoader"
-  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test"
-  enable_deduplicate: true
-  enable_validate: true
-  intermediate_dir: &tmp_root "/liuzhuo/reps/data"
-  decoder:
-    __type__: "ExtractToolWrapper"
-    needMp4: true
-    needCan: true
-    needAll: true
-    aseKey: "CUSTOMER_04.1347"
-    tmp_root: *tmp_root
-  header_parsers:
-    - __type__: "AebHeaderParser"
-    - __type__: "DetHeaderParser"
-      classes:
+runner:
+  __type__: "SimpleRunner"
+  loader:
+    __type__: "SimpleVideoLoader"
+    directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test"
+    enable_deduplicate: true
+    enable_validate: true
+    intermediate_dir: &tmp_root "/liuzhuo/reps/data"
+    decoder:
+      __type__: "ExtractToolWrapper"
+      needMp4: true
+      needCan: true
+      needAll: true
+      aseKey: "CUSTOMER_04.1347"
+      tmp_root: *tmp_root
+    header_parsers:
+      - __type__: "AebHeaderParser"
+      - __type__: "DetHeaderParser"
+        classes:
+          - cls_idx: 0
+            cls_name: "car"
+            attr:
+              - attr_idx: 0
+                attr_name: "car"
+              - attr_idx: 1
+                attr_name: "bus"
+              - attr_idx: 2
+                attr_name: "truck"
+              - attr_idx: 3
+                attr_name: "car_reg"
+              - attr_idx: 4
+                attr_name: "car_big_reg"
+              - attr_idx: 5
+                attr_name: "car_front"
+              - attr_idx: 6
+                attr_name: "car_big_front"
+              - attr_idx: 7
+                attr_name: "tricyclist"
+              - attr_idx: 8
+                attr_name: "tricycle_reg"
+          - cls_idx: 1
+            cls_name: "person"
+            attr:
+              - attr_idx: 0
+                attr_name: "pedestrian"
+              - attr_idx: 1
+                attr_name: "motorcyclist"
+              - attr_idx: 2
+                attr_name: "bicyclist"
+              - attr_idx: 3
+                attr_name: "head"
+              - attr_idx: 4
+                attr_name: "two_wheeler"
+          - cls_idx: 2
+            cls_name: "crossing"
+            attr:
+              - attr_idx: 0
+                attr_name: "crossing"
+          - cls_idx: 3
+            cls_name: "reggreenlight"
+          - cls_idx: 4
+            cls_name: "zebra_crossing"
+  extractors:
+    - __type__: "DetGdinoExtractor"
+      config_path: data/weights/gdino_pretrain_or_finetune_1.7w_aebs.py
+      checkpoint_path: data/weights/v1.1/gdino_pretrain_1.7w_aebs_zero_shot_59.4.pth
+      prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
+      pref_score_thr: 0.30
+      device: "cuda:0"
+      classes: # option class
         - cls_idx: 0
-          cls_name: "car"
-          attr:
-            - attr_idx: 0
-              attr_name: "car"
-            - attr_idx: 1
-              attr_name: "bus"
-            - attr_idx: 2
-              attr_name: "truck"
-            - attr_idx: 3
-              attr_name: "car_reg"
-            - attr_idx: 4
-              attr_name: "car_big_reg"
-            - attr_idx: 5
-              attr_name: "car_front"
-            - attr_idx: 6
-              attr_name: "car_big_front"
-            - attr_idx: 7
-              attr_name: "tricyclist"
-            - attr_idx: 8
-              attr_name: "tricycle_reg"
+          cls_name: car
         - cls_idx: 1
-          cls_name: "person"
-          attr:
-            - attr_idx: 0
-              attr_name: "pedestrian"
-            - attr_idx: 1
-              attr_name: "motorcyclist"
-            - attr_idx: 2
-              attr_name: "bicyclist"
-            - attr_idx: 3
-              attr_name: "head"
-            - attr_idx: 4
-              attr_name: "two_wheeler"
+          cls_name: bus
         - cls_idx: 2
-          cls_name: "crossing"
-          attr:
-            - attr_idx: 0
-              attr_name: "crossing"
-        - cls_idx: 3
-          cls_name: "reggreenlight"
-        - cls_idx: 4
-          cls_name: "zebra_crossing"
-extractors:
-  - __type__: "DetGdinoExtractor"
-    config_path: data/weights/gdino_pretrain_or_finetune_1.7w_aebs.py
-    checkpoint_path: data/weights/v1.1/gdino_pretrain_1.7w_aebs_zero_shot_59.4.pth
-    prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
-    pref_score_thr: 0.30
-    device: "cuda:0"
-    classes: # option class
-      - cls_idx: 0
-        cls_name: car
-      - cls_idx: 1
-        cls_name: bus
-      - cls_idx: 2
-        cls_name: truck
-filters:
-  - __type__: "PedestrianCrossingFilter"
-    threshold: 0.6
-  - __type__: "ZebraCrossingFilter"
-    bbox_threshold: 0.3
-    required_frames: 25
-  - __type__: "PedestrianDensityFilter"
-    density_threshold: 15
-    num_frame_threshold: 8
-saver:
-  __type__: "SimpleSaver"
-  directory: "/liuzhuo/reps/data/demo_output"
+          cls_name: truck
+  filters:
+    - __type__: "PedestrianCrossingFilter"
+      threshold: 0.6
+    - __type__: "ZebraCrossingFilter"
+      bbox_threshold: 0.3
+      required_frames: 25
+    - __type__: "PedestrianDensityFilter"
+      density_threshold: 15
+      num_frame_threshold: 8
+  saver:
+    __type__: "SimpleSaver"
+    directory: "/liuzhuo/reps/data/demo_output"

@@ -25,12 +25,8 @@ class RawVideoRunner(ABCRunner):
         self._saver: Optional[ABCSaver] = None
         self._extractor: Optional[ABCExtractor] = None
 
-        # Load and initialize configuration
-        self._load_config()
-        self._validate_config()
-        # self._config = init_configs(self._config, which_entry=True)
-        self._initialize_config()
-
+    def setup(self):
+        super().setup()
         self._worker_pool = mp.Pool(self._workers)
 
     def run(self) -> None:
@@ -104,7 +100,7 @@ class RawVideoRunner(ABCRunner):
         logger.info("Building extractor.")
         extractor_cfg = self._config["extractor"]
         self._extractors = (
-            [build_from_cfg(extractorr_cfg, EXTRACTOR)]
+            [build_from_cfg(extractor_cfg, EXTRACTOR)]
             if isinstance(extractor_cfg, dict)
             else [build_from_cfg(f, EXTRACTOR) for f in extractor_cfg]
         )
