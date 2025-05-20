@@ -29,12 +29,12 @@ class ErrorMatchFilter:
             'bicyclist': 'bicyclist'
         }
         self.CLS_NAMES = list(self.CLASS_MAP.keys())
-        self.consecutive_abnormal = 0
-        self.total_abnormal = 0
+
 
     def apply(self, data):
         model_boxes = []
         model_classes = []
+
         metainfo = data["metainfo"]
         parsed_headers = data["parsed_headers"]
         aeb_headers: Optional[List[Dict[str, Any]]] = parsed_headers.get("aeb_header_parser", None)
@@ -52,7 +52,8 @@ class ErrorMatchFilter:
                 "have_error_match": have_error_match}}
 
     def check_abnormal(self, plate_header, lm_header):
-
+        consecutive_abnormal = 0
+        total_abnormal = 0
         plate_boxes, plate_classes = [], []
         for det_roi in plate_header["det_roi"]:
             if (cls_name := det_roi["cls_name"].lower()) in self.CLS_NAMES:
@@ -68,10 +69,10 @@ class ErrorMatchFilter:
         platelm_classes = []
         for det in lm_header["det_roi"]:
             if (mapped_cls := self.CLASS_MAP.get(det["clz_name"])) is not None:
-                x = det_roi["x"]
-                y = det_roi["y"]
-                w = det_roi["w"]
-                h = det_roi["h"]
+                x = det["x"]
+                y = det["y"]
+                w = det["w"]
+                h = det["h"]
                 converted_bbox = [x, y, x + w, y + h]  # 转换为 x1, y1, x2, y2
                 platelm_boxes.append(converted_bbox)
                 platelm_classes.append(mapped_cls)
@@ -89,13 +90,13 @@ class ErrorMatchFilter:
                 break
 
         if abnormal:
-            self.consecutive_abnormal += 1
-            self.total_abnormal += 1
+            consecutive_abnormal += 1
+            total_abnormal += 1
 
-            if self.consecutive_abnormal >= self.consecu_thre or self.total_abnormal >= self.total_thre:
+            if consecutive_abnormal >= self.consecu_thre or total_abnormal >= self.total_thre:
                 return True
         else:
-            self.consecutive_abnormal = 0
+            consecutive_abnormal = 0
 
         return False
 
