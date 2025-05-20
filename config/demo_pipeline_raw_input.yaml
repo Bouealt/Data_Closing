@@ -1,0 +1,37 @@
+runner:
+  __type__: "PipelineRunner"
+  workers: 3
+  directory: "data/demo_output"
+  enable_deduplicate: true
+  enable_validate: true
+  extensions:
+    - .mp4
+  loader:
+    __type__: "RawPipelineLoader"
+  # extractors:
+  #   - __type__: "DetGdinoExtractor"
+  #     config_path: data/weights/gdino_pretrain_or_finetune_1.7w_aebs.py
+  #     checkpoint_path: data/weights/v1.1/gdino_pretrain_1.7w_aebs_zero_shot_59.4.pth
+  #     prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
+  #     pref_score_thr: 0.30
+  #     device: "cuda:0"
+  #     classes: # option class
+  #       - cls_idx: 0
+  #         cls_name: car
+  #       - cls_idx: 1
+  #         cls_name: bus
+  #       - cls_idx: 2
+  #         cls_name: truck
+  filters:
+    - __type__: "PedestrianCrossingFilter"
+      threshold: 0.6
+    - __type__: "ZebraCrossingFilter"
+      bbox_threshold: 0.3
+      required_frames: 25
+    - __type__: "PedestrianDensityFilter"
+      density_threshold: 15
+      num_frame_threshold: 8
+  saver:
+    __type__: "SimpleSaver"
+    overwrite: true
+    directory: "data/demo_output"

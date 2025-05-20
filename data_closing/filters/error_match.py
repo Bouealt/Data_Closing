@@ -54,6 +54,7 @@ class ErrorMatchFilter:
     def check_abnormal(self, plate_header, lm_header):
         consecutive_abnormal = 0
         total_abnormal = 0
+
         plate_boxes, plate_classes = [], []
         for det_roi in plate_header["det_roi"]:
             if (cls_name := det_roi["cls_name"].lower()) in self.CLS_NAMES:
@@ -69,10 +70,12 @@ class ErrorMatchFilter:
         platelm_classes = []
         for det in lm_header["det_roi"]:
             if (mapped_cls := self.CLASS_MAP.get(det["clz_name"])) is not None:
+
                 x = det["x"]
                 y = det["y"]
                 w = det["w"]
                 h = det["h"]
+
                 converted_bbox = [x, y, x + w, y + h]  # 转换为 x1, y1, x2, y2
                 platelm_boxes.append(converted_bbox)
                 platelm_classes.append(mapped_cls)
@@ -90,6 +93,7 @@ class ErrorMatchFilter:
                 break
 
         if abnormal:
+
             consecutive_abnormal += 1
             total_abnormal += 1
 
