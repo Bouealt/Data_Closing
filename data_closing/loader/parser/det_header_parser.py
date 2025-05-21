@@ -34,6 +34,8 @@ class DETDetectRect:
     attr: int
     cls_name: str
 
+    is_cipv: bool = False
+
     @staticmethod
     def from_dict(data: dict) -> 'DETDetectRect':
         return DETDetectRect(**data)
@@ -45,6 +47,7 @@ class DETDetectRect:
 @PARSER.register_module()
 class DetHeaderParser(ABCParser):
     GROUP_ID = 32
+    CIPV_GROUP_ID = 2  # CIPV 的文字信息储存在 group_id 为 2 的帧头中
 
     def __init__(
             self,
@@ -66,8 +69,17 @@ class DetHeaderParser(ABCParser):
         det_frames = []
         for frame_dict in frames_dict:
             frame = frame_types.Frame.from_dict(frame_dict)
-            frame.infos = [info for info in frame.infos if info.group_id == self.GROUP_ID]
-            if len(frame.infos) > 0:
+            current_group = None
+            cipv_group = None
+            for info in frame.infos:
+                if info.group_id == self.GROUP_ID:
+                    current_group = info
+                elif info.group_id == self.CIPV_GROUP_ID:
+                    cipv_group = info
+            # GROUP_ID == 32 必须存在，但是 CIPV_GROUP_ID == 2 并不要求
+            if current_group is not None:
+                infos = [info for info in (current_group, cipv_group) if info is not None]
+                frame.infos = infos
                 det_frames.append(frame)
         det_parsed_frame_dict_list = []
         for det_frame in det_frames:
@@ -81,20 +93,25 @@ class DetHeaderParser(ABCParser):
         }
 
     def _parse_single_frame(self, frame: frame_types.Frame):
-        if len(frame.infos) > 1:
-            logger.warning(
-                f"Frame {frame.frame_id} contains more than one AEB info, only the first one will be parsed")
+        det_info = [info for info in frame.infos if info.group_id == self.GROUP_ID][0]
+        cipv_object_strs: List[frame_types.Text] = []
+        if len(frame.infos) == 2:
+            cipv_info: frame_types.Info = [
+                info for info in frame.infos if info.group_id == self.CIPV_GROUP_ID][0]
+            for label_str in cipv_info.text:
+                if "cipv" in label_str.t.lower():
+                    cipv_object_strs.append(label_str)
 
         result_roi = []
         result_det_roi = []
 
-        for rect in frame.infos[0].rect:
+        for rect in det_info.rect:
             if frame_types.GroupInfoColor(rect.c) == frame_types.GroupInfoColor.WHITE:
                 result_roi.append(DETRoiRect(x=rect.x, y=rect.y,
                                              w=rect.w, h=rect.h))
             if frame_types.GroupInfoColor(rect.c) != frame_types.GroupInfoColor.BLUE:
                 continue
-            for text in frame.infos[0].text:
+            for text in det_info.text:
                 if ((text.x + self._rect_text_offset_x)
                         == text.x) and ((rect.y + self._rect_text_offset_y) == text.y):
                     try:
@@ -105,11 +122,15 @@ class DetHeaderParser(ABCParser):
                         class_name = self._classes_parser.get_class_name(cls_idx, attr)
                         if class_name is None:
                             continue
+                        is_cipv_object = False
+                        for cipv_str in cipv_object_strs:
+                            if cipv_str.x == rect.x and cipv_str.y == rect.y:
+                                is_cipv_object = True
                         result_det_roi.append(
                             DETDetectRect(x=rect.x, y=rect.y,
                                           w=rect.w, h=rect.h,
                                           score=score, cls_idx=cls_idx,
-                                          attr=attr, cls_name=class_name))
+                                          attr=attr, cls_name=class_name, is_cipv=is_cipv_object))
                     except BaseException:
                         pass
         return {"roi": [roi.to_dict() for roi in result_roi],
