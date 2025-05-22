@@ -106,14 +106,34 @@ class DetHeaderParser(ABCParser):
 
     def _parse_single_frame(self, frame: frame_types.Frame):
         det_info = [info for info in frame.infos if info.group_id == self.GROUP_ID][0]
-        cipv_object_strs: List[Tuple[frame_types.Text, np.ndarray]] = []
+        cipv_object_strs: List[Tuple[frame_types.Text, np.ndarray, Tuple[str, str]]] = []
         if len(frame.infos) == 2:
             cipv_info: frame_types.Info = [
                 info for info in frame.infos if info.group_id == self.CIPV_GROUP_ID][0]
             for label_str in cipv_info.text:
                 if "cipv" in label_str.t.lower():
-                    cipv_object_strs.append((label_str, np.array(
-                        [label_str.x, label_str.y], dtype=np.float32)))
+                    # 重新迭代字符串，找到 CIPV 下方的额外的字符串用于类别判定
+                    extra_strs = []
+                    for extra_str in cipv_info.text:
+                        if extra_str.x == label_str.x and extra_str.y > label_str.y:
+                            extra_strs.append(extra_str)
+                    cipv_components = label_str.t.split("/")
+                    if len(extra_strs) > 0 and len(cipv_components) == 3:
+                        # 具体匹配依赖的字段规则查看钉钉文档《公交AEB叠加说明》
+                        extra_strs = sorted(extra_strs, key=lambda it: it.y)
+                        type_name, attr_name = None, None
+                        if extra_strs[0].t.upper().startswith("P"):  # 这是一个行人 CIPV
+                            main_type, sub_type, _ = cipv_components
+                            type_name = "person"
+                            attr_name = self._classes_parser.cipv_person_mapper.get(
+                                main_type, "none")
+                        elif extra_strs[0].t.upper().startswith("V"):  # 这是一个车辆 CIPV
+                            main_type, sub_type, _ = cipv_components
+                            type_name = "car"
+                            attr_name = self._classes_parser.cipv_car_mapper.get(sub_type, "none")
+                        if type_name and attr_name:
+                            cipv_object_strs.append((label_str, np.array(
+                                [label_str.x, label_str.y], dtype=np.float32), (type_name, attr_name)))
 
         result_roi = []
         result_det_roi = []
@@ -138,11 +158,16 @@ class DetHeaderParser(ABCParser):
                         is_cipv_object = False
                         rect_pt = np.array([rect.x, rect.y], dtype=np.float32)
                         # TODO: 是否还需要根据 CIPV 字符串的类别和 ROI 的类别进行匹配？
-                        for cipv_str, cipv_pt in cipv_object_strs:
+                        for cipv_str, cipv_pt, (cipv_class_name,
+                                                cipv_attr_name) in cipv_object_strs:
                             dist = np.linalg.norm(rect_pt - cipv_pt, ord=2)
                             if dist <= self._cipv_tolerance:
-                                is_cipv_object = True
-                                break
+                                # 当位置满足要求之后，还需要进一步对类别进行匹配。
+                                main_class_name = [
+                                    clz for clz in self._classes_parser.classes if clz['cls_idx'] == cls_idx][0]["cls_name"]
+                                if main_class_name == cipv_class_name:
+                                    is_cipv_object = True
+                                    break
                         result_det_roi.append(
                             DETDetectRect(x=rect.x, y=rect.y,
                                           w=rect.w, h=rect.h,
@@ -157,6 +182,34 @@ class DetHeaderParser(ABCParser):
 class ClassesParser:
     def __init__(self, classes: List[Dict]):
         self._classes = classes
+        self._cipv_person_mapper = {
+            "P": "pedestrian",
+            "M": "motorcyclist",
+            "B": "bicyclist",
+            "N": "none"
+        }
+        self._cipv_car_mapper = {
+            "C": "car",
+            "B": "bus",
+            "T": "truck",
+            "SR": "car_reg",
+            "BR": "car_big_reg",
+            "SF": "car_front",
+            "BF": "car_big_front",
+            "Nor": "none"
+        }
+
+    @property
+    def classes(self):
+        return self._classes
+
+    @property
+    def cipv_person_mapper(self):
+        return self._cipv_person_mapper
+
+    @property
+    def cipv_car_mapper(self):
+        return self._cipv_car_mapper
 
     def get_class_name(self, cls_idx: int, attr_idx: int) -> str:
         for cls in self._classes:
