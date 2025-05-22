@@ -157,7 +157,6 @@ class DetHeaderParser(ABCParser):
                             continue
                         is_cipv_object = False
                         rect_pt = np.array([rect.x, rect.y], dtype=np.float32)
-                        # TODO: 是否还需要根据 CIPV 字符串的类别和 ROI 的类别进行匹配？
                         for cipv_str, cipv_pt, (cipv_class_name,
                                                 cipv_attr_name) in cipv_object_strs:
                             dist = np.linalg.norm(rect_pt - cipv_pt, ord=2)
@@ -182,6 +181,7 @@ class DetHeaderParser(ABCParser):
 class ClassesParser:
     def __init__(self, classes: List[Dict]):
         self._classes = classes
+        # 钉钉文档《公交AEB叠加说明》中描述的对应关系
         self._cipv_person_mapper = {
             "P": "pedestrian",
             "M": "motorcyclist",
