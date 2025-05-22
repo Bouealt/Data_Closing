@@ -1,5 +1,6 @@
 import re
-from typing import List, Dict, AnyStr
+import numpy as np
+from typing import List, Dict, AnyStr, Tuple
 from loguru import logger
 from dataclasses import dataclass
 from .abc_parser import ABCParser
@@ -54,12 +55,23 @@ class DetHeaderParser(ABCParser):
             classes: List[Dict],
             rect_text_offset_x=0,
             rect_text_offset_y=30,
+            cipv_tolerance: float = 3,
             *args,
             **kwargs):
+        """初始化 DetHeaderParser
+        用于从 ExtractTool 输出的原始 json 帧头文件中解析出检测相关的目标
+
+        Args:
+            classes (List[Dict]): 类别列表，用于根据 index 转换为对应的类别文本
+            rect_text_offset_x (int, optional): Text 和 Rect 的 x 轴偏移。（默认为 0）
+            rect_text_offset_y (int, optional): Text 和 Rect 的 y 轴偏移。（默认为 30）
+            cipv_tolerance (float, optional): CIPV 文本 xy 坐标和对应 ROI 左上角 xy 距离的容忍度距离，即距离小于该值为一个匹配对。（默认为 3）
+        """
         super().__init__(*args, **kwargs)
         self._classes_parser = ClassesParser(classes)
         self._rect_text_offset_x = rect_text_offset_x
         self._rect_text_offset_y = rect_text_offset_y
+        self._cipv_tolerance = cipv_tolerance
 
     def parse(self, raw_header_dict: Dict) -> Dict:
         assert "ai_info" in raw_header_dict, "raw_header_dict must contain \"ai_info\" key"
@@ -94,13 +106,14 @@ class DetHeaderParser(ABCParser):
 
     def _parse_single_frame(self, frame: frame_types.Frame):
         det_info = [info for info in frame.infos if info.group_id == self.GROUP_ID][0]
-        cipv_object_strs: List[frame_types.Text] = []
+        cipv_object_strs: List[Tuple[frame_types.Text, np.ndarray]] = []
         if len(frame.infos) == 2:
             cipv_info: frame_types.Info = [
                 info for info in frame.infos if info.group_id == self.CIPV_GROUP_ID][0]
             for label_str in cipv_info.text:
                 if "cipv" in label_str.t.lower():
-                    cipv_object_strs.append(label_str)
+                    cipv_object_strs.append((label_str, np.array(
+                        [label_str.x, label_str.y], dtype=np.float32)))
 
         result_roi = []
         result_det_roi = []
@@ -123,9 +136,13 @@ class DetHeaderParser(ABCParser):
                         if class_name is None:
                             continue
                         is_cipv_object = False
-                        for cipv_str in cipv_object_strs:
-                            if cipv_str.x == rect.x and cipv_str.y == rect.y:
+                        rect_pt = np.array([rect.x, rect.y], dtype=np.float32)
+                        # TODO: 是否还需要根据 CIPV 字符串的类别和 ROI 的类别进行匹配？
+                        for cipv_str, cipv_pt in cipv_object_strs:
+                            dist = np.linalg.norm(rect_pt - cipv_pt, ord=2)
+                            if dist <= self._cipv_tolerance:
                                 is_cipv_object = True
+                                break
                         result_det_roi.append(
                             DETDetectRect(x=rect.x, y=rect.y,
                                           w=rect.w, h=rect.h,
