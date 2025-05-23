@@ -24,19 +24,27 @@ class PipelineRunner(SimpleRunner):
 
     def run(self):
         video_files = self._get_file_list()
+        pbar = tqdm_bar(total=len(video_files), desc="Processing videos")
+
         global_idx = mp.Value("i", 0)
         global_locker = mp.Lock()
-        with mp.Pool(
-            self._workers,
-            initializer=_init_mp_vertical_pipeline,
-            initargs=(self._config, global_idx, global_locker),
-        ) as pool:
-            pbar = tqdm_bar(total=len(video_files), desc="Processing videos")
-            for i, result in enumerate(
-                pool.imap_unordered(
-                    _work_mp_vertical_pipeline, video_files, chunksize=2)):
+
+        # 在只设置使用 1 个进程的情况下，我们就不派生新的进程了，而是直接在当前进程中进行。主要是为了方便调试
+        if self._workers == 1:
+            _init_mp_vertical_pipeline(self._config, global_idx, global_locker)
+            for i, file in enumerate(video_files):
+                _work_mp_vertical_pipeline(file)
                 pbar.update(1)
-                # print(result)
+        else:
+            with mp.Pool(
+                self._workers,
+                initializer=_init_mp_vertical_pipeline,
+                initargs=(self._config, global_idx, global_locker),
+            ) as pool:
+                for i, result in enumerate(
+                    pool.imap_unordered(
+                        _work_mp_vertical_pipeline, video_files, chunksize=2)):
+                    pbar.update(1)
 
     def _initialize_config(self):
         """

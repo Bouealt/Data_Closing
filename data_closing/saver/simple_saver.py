@@ -47,9 +47,10 @@ class SimpleSaver(ABCSaver):
             os.makedirs(self.directory)
         for video_result in data:
             meta_info = video_result["metainfo"]
+            # 对于没有所需要保存的 keys 时跳过
+            REQUEST_SAVE_HEADER_KEYS = ["parsed_headers", "extractor_results"]
             parsed_headers = {
-                "parsed_headers": video_result["parsed_headers"],
-                "extractor_results": video_result["extractor_results"]
+                k: video_result[k] for k in REQUEST_SAVE_HEADER_KEYS if k in video_result
             }
             filter_results = video_result["filter_results"]
             mp4_path = meta_info["video_file"]
