@@ -55,37 +55,42 @@ class DetGdinoExtractor(ABCExtractor):
         logger.info(f"[Extractor/det_gdino] prompt: {self._prompt}")
 
     def apply(self, data: Dict) -> Dict:
-        """
-        Apply GDINO extraction on the input data.
-
-        Args:
-            data (Dict): Input data including metainfo and parsed headers.
-
-        Returns:
-            Dict: Detection result wrapped with extractor name.
-        """
         metainfo = data["metainfo"]
         video_file = metainfo["video_file"]
         parsed_headers = data.get("parsed_headers", {})
         aeb_headers: Optional[List[Dict[str, Any]]] = parsed_headers.get("aeb_header_parser")
         det_headers = parsed_headers.get("det_header_parser")
-        # logger.info(metainfo)
+
+        expected_indices = self.extract_frame_indices(data)
+        expected_indices = sorted(expected_indices)
 
         cap = cv2.VideoCapture(video_file)
         if not cap.isOpened():
             logger.error(f"[Extractor/det_gdino] Failed to open video file: {video_file}")
             return {"det_gdino": []}
-
+        cap_total_frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        if expected_indices[-1] >= cap_total_frame_count:
+            logger.error(
+                f"[Extractor/det_gdino] max frame index from raw json file is greater than mp4 file, maybe something wrong occurs")
+            return {"det_gdino": []}
         idx = 0
         results = []
-        while (ret := cap.read()) and ret[0]:
-            frame = ret[1]
-            frame_result = self._infer(frame)
-            results.append({
-                "det_roi": frame_result,
-                "frame_id": idx
-            })
-            idx += 1
+        with utils.nesting_tqdm(desc=f"[{self.__class__.__name__}] processing",
+                                total=cap_total_frame_count) as pbar:
+            while cap.grab():
+                if len(expected_indices) == 0:
+                    break
+                if expected_indices[0] == idx:
+                    if (ret := cap.retrieve()) and ret[0]:
+                        frame = ret[1]
+                        frame_result = self._infer(frame)
+                        results.append({
+                            "det_roi": frame_result,
+                            "frame_id": idx
+                        })
+                    expected_indices.pop(0)
+                pbar.update(1)
+                idx += 1
 
         return {
             utils.camel_to_snake(self.__class__.__name__): results
@@ -136,4 +141,3 @@ class DetGdinoExtractor(ABCExtractor):
                 "attr": 0
             })
         return det_roi_results
-
