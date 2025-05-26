@@ -75,19 +75,22 @@ class DetGdinoExtractor(ABCExtractor):
             return {"det_gdino": []}
         idx = 0
         results = []
-        while cap.grab():
-            if len(expected_indices) == 0:
-                break
-            if expected_indices[0] == idx:
-                if (ret := cap.retrieve()) and ret[0]:
-                    frame = ret[1]
-                    frame_result = self._infer(frame)
-                    results.append({
-                        "det_roi": frame_result,
-                        "frame_id": idx
-                    })
-                expected_indices.pop(0)
-            idx += 1
+        with utils.nesting_tqdm(desc=f"[{self.__class__.__name__}] processing",
+                                total=cap_total_frame_count) as pbar:
+            while cap.grab():
+                if len(expected_indices) == 0:
+                    break
+                if expected_indices[0] == idx:
+                    if (ret := cap.retrieve()) and ret[0]:
+                        frame = ret[1]
+                        frame_result = self._infer(frame)
+                        results.append({
+                            "det_roi": frame_result,
+                            "frame_id": idx
+                        })
+                    expected_indices.pop(0)
+                pbar.update(1)
+                idx += 1
 
         return {
             utils.camel_to_snake(self.__class__.__name__): results
