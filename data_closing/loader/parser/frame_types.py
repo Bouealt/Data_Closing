@@ -192,8 +192,3 @@ class Root:
             "ai_info": self.ai_info.to_dict(),
             "version": self.version
         }
-
-# Example usage
-# json_data = ... (load your JSON here)
-# root = Root.from_dict(json_data)
-# serialized = root.to_dict()
