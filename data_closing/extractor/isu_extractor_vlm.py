@@ -131,7 +131,7 @@ class DetVlmExtractor(ABCExtractor):
                                                        max_pixels=max_pixels)
         self.model = Qwen2VLForConditionalGeneration.from_pretrained(
             checkpoint_path, torch_dtype=torch.float16, device_map="balanced"
-        )
+        )#.to(torch.float32)
 
     def apply(self, data: Dict) -> Dict:
         """
@@ -157,8 +157,8 @@ class DetVlmExtractor(ABCExtractor):
                         {
                             "type": "video",
                             "video": video_file,
-                            "max_pixels": 360 * 420,
-                            "fps": 1,
+                            "max_pixels":  760*480,
+                            "fps": 1/2,
                         },
                         {"type": "text", "text": group_text},
                     ],
@@ -179,7 +179,6 @@ class DetVlmExtractor(ABCExtractor):
             )
 
             inputs = inputs.to("cuda")
-
             # Inference: Generation of the output
             generated_ids = self.model.generate(**inputs, max_new_tokens=128)
             generated_ids_trimmed = [
@@ -189,7 +188,7 @@ class DetVlmExtractor(ABCExtractor):
                 generated_ids_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
             )
             results.append(output_text)
-            
+
         return {
             utils.camel_to_snake(self.__class__.__name__): results
         }

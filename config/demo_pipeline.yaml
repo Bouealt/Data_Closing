@@ -1,14 +1,15 @@
 runner:
   __type__: "PipelineRunner"
-  workers: 3
-  directory: "data/demo"
-  output_directory: &output_directory "data/demo_output"
+  workers: 1
+  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224"
+#  directory: "/liuzhuo/reps/data/test_264"
+  output_directory: &output_directory "/liuzhuo/reps/data/test_1000_vlm_0527"
   enable_deduplicate: true
   enable_validate: true
   resume: true # 跳过已经完成的文件。（即 output_directory 已存在完整的输出）
   loader:
     __type__: "SimplePipelineLoader"
-    intermediate_dir: &tmp_root "/tmp/data_closing"
+    intermediate_dir: &tmp_root "/liuzhuo/reps/data/video"
     decoder:
       __type__: "ExtractToolWrapper"
       needMp4: true
@@ -63,29 +64,104 @@ runner:
             cls_name: "reggreenlight"
           - cls_idx: 4
             cls_name: "zebra_crossing"
-  # extractors:
-  #   - __type__: "DetGdinoExtractor"
-  #     config_path: data/weights/gdino_pretrain_or_finetune_1.7w_aebs.py
-  #     checkpoint_path: data/weights/v1.1/gdino_pretrain_1.7w_aebs_zero_shot_59.4.pth
-  #     prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
-  #     pref_score_thr: 0.30
-  #     device: "cuda:0"
-  #     classes: # option class
-  #       - cls_idx: 0
-  #         cls_name: car
-  #       - cls_idx: 1
-  #         cls_name: bus
-  #       - cls_idx: 2
-  #         cls_name: truck
+  extractors:
+#    - __type__: "DetGdinoExtractor"
+#      config_path: /liuzhuo/reps/models/close_set_24cls/rm_grounding_dino_swin-l_pretrain_all.py
+#      checkpoint_path: /liuzhuo/reps/models/close_set_24cls/epoch_12.pth
+#      prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
+#      pref_score_thr: 0.30
+#      device: "cuda:0"
+#      classes: # option class
+#        - cls_idx: 0
+#          cls_name: car
+#        - cls_idx: 1
+#          cls_name: bus
+#        - cls_idx: 2
+#          cls_name: truck
+#        - cls_idx: 3
+#          cls_name: tricycle
+#        - cls_idx: 4
+#          cls_name: bicycle
+#        - cls_idx: 5
+#          cls_name: motorcycle
+#        - cls_idx: 6
+#          cls_name: person
+#        - cls_idx: 7
+#          cls_name: bicyclist
+#        - cls_idx: 8
+#          cls_name: motorcyclist
+#        - cls_idx: 9
+#          cls_name: tricyclist
+#        - cls_idx: 10
+#          cls_name: zebra_crossing
+#        - cls_idx: 11
+#          cls_name: car_reg
+#        - cls_idx: 12
+#          cls_name: car_big_reg
+#        - cls_idx: 13
+#          cls_name: car_front
+#        - cls_idx: 14
+#          cls_name: car_big_front
+#        - cls_idx: 15
+#          cls_name: tricycle_reg
+#        - cls_idx: 16
+#          cls_name: upspeed
+#        - cls_idx: 17
+#          cls_name: unspeed
+#        - cls_idx: 18
+#          cls_name: downspeed
+#        - cls_idx: 19
+#          cls_name: height
+#        - cls_idx: 20
+#          cls_name: other_sign
+#        - cls_idx: 21
+#          cls_name: bridge
+#        - cls_idx: 22
+#          cls_name: trafficlight
+#        - cls_idx: 23
+#          cls_name: license
+    - __type__: "DetVlmExtractor"
+      text:
+        [
+        "Please determine if there is a roadside construction zone in the video that meets all the following criteria: With construction vehicles and fencing under construction and visible signage explicitly indicating construction (e.g., 'Road Work Ahead' warning signs);  Options: [True Roadside Construction Zone, False].",
+        "I have three questions below, please just pick the answer in brackets after each question to output, 1. Are Expressway toll station with manual toll windows featured in the video ( True, Flase)? 2. Is there a Expressway  tunnel in the video (True, Flase)? 3.Is there a bus stop sign on the side of the road in the video (True, Flase)?",
+        "Are there construction/engineering vehicles on the road? (Criteria: Concrete mixer, excavator, crane, road roller; exclude yellow non-construction vehicles). Options: [True Construction Vehicle, False].",
+        "Please determine if there is an loaded cargo tricycle in the video that meets all the following criteria : Vehicle Type : Must be a three-wheeled vehicle (not electric scooters/mopeds), Exclusion Criteria : Exclude electric scooters/mopeds with standard cargo baskets/bags (not modified for freight)；Exclude temporary parked vehicles with unloaded cargo nearby. Options: [True Overloaded Cargo Tricycle, False].",
+        "I have five questions below, please just pick the answer in brackets after each question to output, 1. What is the weather like in the video (sunny, cloudy, rainy, snowy, foggy)? 2. What are the lighting conditions (dazzling, low light, street lighting, normal light)? 3. What are the road conditions (dry road, wet road, snow paved road)? 4. What are the road types (city road, highway, country road)? 5. What is the approximate time of day in the video (dawn, noon, dusk, night)?",
+        "Is there object occlusion in the video content? (Criteria: Blurred video content). Options: [True, False]"
+        
+        ]
+
+#       [
+#         "I have three questions below, please just pick the answer in brackets after each question to output, 1. Is there a toll booth in the video ( True toll booth, Flase toll booth)? 2. Is there a tunnel in the video (True tunnel, Flase tunnel)? 3.Are there other types of vehicles in the video? (Van, Pickup, Truck, Trailer, Construction Vehicle, Emergency Vehicle, Tanker, Garbage Truck , False)",
+#         "I have two questions below, please just pick the answer in brackets after each question to output, 1.Is there a construction zone on the road in the video (True construction zone, Flase construction zone)? 2. Is there a Loaded tricycles (True loaded tricycles, Flase loaded tricycles)",
+#         "I have five questions below, please just pick the answer in brackets after each question to output, 1. What is the weather like in the video (sunny, cloudy, rainy, snowy, foggy)? 2. What are the lighting conditions (dazzling, low light, street lighting, normal light)? 3. What are the road conditions (dry road, wet road, snow paved road)? 4. What are the road types (city road, highway, country road)? 5. What is the approximate time of day in the video (dawn, noon, dusk, night)?",
+#         "I have a questions below, please just pick the answer in brackets after each question to output,  1. Is there a bus stop on the side of the road in the video (True bus stop, Flase bus stop)?",
+#       ]
+      checkpoint_path: "/liuzhuo/reps/Qwen/Qwen2-VL-7B-Instruct"
+#    - __type__: "DetSceneExtractor"
+#      small_pth: "/liuzhuo/reps/models/scene_epoches_32.pth"
+#    - __type__: "DetAbnormalExtractor"
+#      checkpoint_path: "/liuzhuo/reps/models/recognizer_occlusion_aebs_exp0412.pth"
   filters:
-    - __type__: "PedestrianCrossingFilter"
-      threshold: 0.6
-    - __type__: "ZebraCrossingFilter"
-      bbox_threshold: 0.3
-      required_frames: 25
-    - __type__: "PedestrianDensityFilter"
-      density_threshold: 15
-      num_frame_threshold: 8
+#    - __type__: "PedestrianCrossingFilter"
+#      threshold: 0.6
+#    - __type__: "ZebraCrossingFilter"
+#      bbox_threshold: 0.3
+#      required_frames: 25
+#    - __type__: "PedestrianDensityFilter"
+#      density_threshold: 15
+#      num_frame_threshold: 8
+#    - __type__: "AbnormalSceneFilter"
+#      neg_thr: 0.7
+#      cls_num: 2
+#      abnormal_count_thre: 20
+#      model_path: "/liuzhuo/reps/models/recognizer_occlusion_aebs_exp0412.pth"
+#    - __type__: "ClassifySceneFilter"
+#      small_pth: "/liuzhuo/reps/models/scene_epoches_32.pth"
+    - __type__: "VlmSceneFilter"
+#    - __type__: "TurnLeftFilter"
+#    - __type__: "ErrorMatchFilter"
   saver:
     __type__: "SimpleSaver"
     directory: *output_directory

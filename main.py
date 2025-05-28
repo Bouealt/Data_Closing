@@ -1,3 +1,5 @@
+import os
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 from data_closing.core.cmd import parse_args
 from data_closing.registry import build_runner
@@ -6,7 +8,7 @@ import yaml
 
 if __name__ == "__main__":
     import multiprocessing as mp
-    # mp.set_start_method("spawn", force=True)
+    mp.set_start_method("spawn", force=True)
     args = parse_args()
     with open(args.config, "r") as f:
         config = yaml.safe_load(f)
