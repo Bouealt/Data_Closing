@@ -50,7 +50,7 @@ class PipelineRunner(SimpleRunner):
             logger.info("building loader")
             self._loader = build_from_cfg(self._config, LOADER)
 
-
+@RUNNER.register_module()
 class VerticalPipeline:
     def __init__(self, idx, cfg_dict) -> None:
         logger.info(f"initializing VerticalPipeline[{idx}]")
