@@ -101,4 +101,5 @@ runner:
 
   saver:
     __type__: "SimpleSaver"            # 简单保存器，将符合条件片段保存至目录
+    overwrite: true
     directory: *output_directory       # 引用统一输出路径
