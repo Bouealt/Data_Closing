@@ -1,20 +1,12 @@
-"""
-Function: data_closing
-Version: 1.0.0
-
-This module provides utilities for data extraction, loading, running, filtering, and saving,
-as well as a mechanism to detect available CUDA devices. The CUDA device count is determined by
-either the availability of PyTorch or by parsing the output of nvidia-smi.
-"""
-
-__version__ = "1.0.0"
-
-
 import os
 import subprocess
 import sys
 from functools import lru_cache
 from typing import Any
+import datetime
+import getpass
+import socket
+import platform
 
 from loguru import logger
 # Configure logger: Only INFO level will be shown until a specific setup_logger is called.
@@ -26,6 +18,9 @@ from . import extractor, loader, runner, filters, saver
 from .runner import SimpleRunner, RawVideoRunner
 
 from .utils.availability_utils import _is_package_available
+from .version import __version__
+from .const import DEFAULT_LOGS
+
 
 def _cuda_device_count() -> int:
     """
@@ -74,5 +69,37 @@ def cuda_device_count() -> int:
     """
     return _CUDA_DEVICE_COUNT
 
+def _record_usage():
+    """
+    Record data_closing usage information into a log file under ~/.tmp/data_closing directory.
+    This includes timestamp, user, hostname, platform, and version information.
+    """
+    try:
+        username = getpass.getuser()
+        hostname = socket.gethostname()
+        platform_info = platform.platform()
+        # timestamp = datetime.datetime.now().isoformat()
+        timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+        record = (
+            f"[{timestamp}] data_closing used by {username}@{hostname} "
+            f"on {platform_info}, version {__version__}\n"
+        )
+
+        # Define log directory and file path
+        log_dir = os.path.expanduser(DEFAULT_LOGS)
+        os.makedirs(log_dir, exist_ok=True)
+        record_path = os.path.join(log_dir, "data_closing_usage.log")
+        logger.warning(f"{__version__}: Writing data_closing usage record to {record_path}")
+
+        with open(record_path, "a", encoding="utf-8") as f:
+            f.write(record)
+
+    except Exception as e:
+        logger.warning(f"Failed to record data_closing usage: {e}")
+        
+    return record
+
 logger.info(f"[data_closing] data closing version: {__version__}.")
 logger.info(f"[data_closing] available gpu number: {_CUDA_DEVICE_COUNT}.")
+logger.info(f"[data_closing] usage record log: {_record_usage()}.")
