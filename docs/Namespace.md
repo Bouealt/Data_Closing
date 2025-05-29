@@ -55,4 +55,3 @@ class DetSceneClassifier:  # Det 是你平台 Extractor 前缀，SceneClassifier
 
 ---
 
-如果你希望我统一整理一份模块命名规范（包含 det/cls/seg/rec 等），可以告诉我，我会提供一套可落地的模块命名模板表格。是否需要？
