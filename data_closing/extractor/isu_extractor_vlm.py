@@ -157,7 +157,7 @@ class DetVlmExtractor(ABCExtractor):
                         {
                             "type": "video",
                             "video": video_file,
-                            "max_pixels":  760*480,
+                            "max_pixels":  630*480,
                             "fps": 1/2,
                         },
                         {"type": "text", "text": group_text},

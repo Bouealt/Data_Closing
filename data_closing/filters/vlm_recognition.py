@@ -65,6 +65,10 @@ class VlmSceneFilter:
 
     def parse_question_2(self, text: str) -> Dict[str, str]:
         lines = text.split('\n')
+        try:
+            self.parse_bool(lines[2])
+        except:
+            lines = text.split(',')
         return {
             "toll_booth": self.parse_bool(lines[0]),
             "tunnel": self.parse_bool(lines[1]),
@@ -79,6 +83,10 @@ class VlmSceneFilter:
 
     def parse_question_5(self, text: str) -> Dict[str, str]:
         lines = text.split('\n')
+        try:
+            self.parse_bool(lines[4])
+        except:
+            lines = text.split(',')
         return {
             "weather": self.parse_category(lines[0], ["sunny", "cloudy", "rainy", "snowy", "foggy"]),
             "lighting": self.parse_category(lines[1], ["dazzling", "low light", "street lighting", "normal light"]),
