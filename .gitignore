@@ -131,4 +131,4 @@ cython_debug/
 !data_closing/loader/bin/**/*
 
 *core.*
-*whl
+*whlmp4_json_files.zip

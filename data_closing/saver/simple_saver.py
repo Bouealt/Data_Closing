@@ -5,6 +5,7 @@ from .. import const
 import os
 import shutil
 import json
+import numpy as np
 
 
 def move_with_overwrite(
@@ -60,6 +61,7 @@ class SimpleSaver(ABCSaver):
             dst_base = os.path.join(self.directory, fname)
 
             dst_mp4_path = f"{dst_base}.mp4"
+
             raw_json_path = f"{dst_base}.{const.FILE_SUFFIX_RAW}"
             dst_parsed_headers_path = f"{dst_base}.{const.FILE_SUFFIX_PARSED}"
             dst_filter_results = f"{dst_base}.{const.FILE_SUFFIX_FILTER}"
@@ -73,3 +75,4 @@ class SimpleSaver(ABCSaver):
             save_json_with_overwrite(
                 dst_filter_results, filter_results, self.overwrite
             )
+

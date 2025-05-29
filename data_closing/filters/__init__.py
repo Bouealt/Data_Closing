@@ -7,3 +7,4 @@ from .scene_classify import ClassifySceneFilter
 from .vlm_recognition import VlmSceneFilter
 from .turns_uturns import TurnLeftFilter
 from .error_match import ErrorMatchFilter
+from .cutin_cutout import CutinCutoutFilter
