@@ -1,15 +1,21 @@
 runner:
   __type__: "VerticalParallelRunner"
-  workers: 2
+  workers: 8
   directory:
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test # (test_data)
-#    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224
-    - /liuzhuo/reps/data/test_264
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250302-20250303
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250309-20250310
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250316-20250317
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250323-20250324
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250403-20250404
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250409-20250410
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250417-20250418
   enable_deduplicate: false
   enable_validate: true
   loader:
     __type__: "SimpleVerticalLoader"
-    intermediate_dir: &tmp_root "/liuzhuo/reps/data"
+    intermediate_dir: &tmp_root "/dev/shm/data_closing"
     decoder:
       __type__: "ExtractToolWrapper"
       needMp4: true
@@ -67,23 +73,15 @@ runner:
   filters:
     - __type__: "PedestrianCrossingFilter"
       threshold: 0.6
+    - __type__: "CyclistCrossingFilter"
+      threshold: 0.6
     - __type__: "ZebraCrossingFilter"
       bbox_threshold: 0.3
       required_frames: 25
     - __type__: "PedestrianDensityFilter"
       density_threshold: 15
       num_frame_threshold: 8
-    - __type__: "AbnormalSceneFilter"
-      neg_thr: 0.7
-      cls_num: 2
-      abnormal_count_thre: 20
-      model_path: "/liuzhuo/reps/models/recognizer_occlusion_aebs_exp0412.pth"
-    - __type__: "ClassifySceneFilter"
-      small_pth: "/liuzhuo/reps/models/scene_epoches_32.pth"
-    - __type__: "VlmSceneFilter"
-    - __type__: "TurnLeftFilter"
-    - __type__: "ErrorMatchFilter"
   saver:
     __type__: "SimpleSaver"
     overwrite: true
-    directory: "/liuzhuo/reps/data/demo_output0520"
+    directory: "/nfs/liuyu/tmp/data_closing"
