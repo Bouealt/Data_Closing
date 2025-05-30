@@ -32,28 +32,33 @@ class ErrorMatchFilter:
 
 
     def apply(self, data):
-        model_boxes = []
-        model_classes = []
-
+        consecutive_abnormal = 0
+        total_abnormal = 0
         metainfo = data["metainfo"]
         parsed_headers = data["parsed_headers"]
         aeb_headers: Optional[List[Dict[str, Any]]] = parsed_headers.get("aeb_header_parser", None)
         det_headers = parsed_headers.get("det_header_parser", None)
         det_headers_lm = data["extractor_results"]["det_gdino_extractor"]
-        have_error_match = False
 
         for frame_idx, (plate_header, lm_header) in enumerate(zip(det_headers, det_headers_lm)):
             result = self.check_abnormal(plate_header, lm_header)
-            have_error_match = result
+            if result:
+                consecutive_abnormal += 1
+                total_abnormal += 1
+                if consecutive_abnormal >= self.consecu_thre or total_abnormal >= self.total_thre :
+                    return {
+                        utils.camel_to_snake(
+                            self.__class__.__name__): {
+                            "have_error_match": True}}
+            else:
+                consecutive_abnormal = 0
 
         return {
             utils.camel_to_snake(
                 self.__class__.__name__): {
-                "have_error_match": have_error_match}}
+                "have_error_match": False}}
 
     def check_abnormal(self, plate_header, lm_header):
-        consecutive_abnormal = 0
-        total_abnormal = 0
 
         plate_boxes, plate_classes = [], []
         for det_roi in plate_header["det_roi"]:
@@ -90,19 +95,8 @@ class ErrorMatchFilter:
                     break
             if not match:
                 abnormal = True
-                break
-
-        if abnormal:
-
-            consecutive_abnormal += 1
-            total_abnormal += 1
-
-            if consecutive_abnormal >= self.consecu_thre or total_abnormal >= self.total_thre:
-                return True
-        else:
-            consecutive_abnormal = 0
-
-        return False
+                return abnormal
+        return abnormal
 
 
     def calculate_iou(self, box1, box2):
