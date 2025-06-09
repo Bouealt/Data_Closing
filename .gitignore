@@ -132,3 +132,9 @@ cython_debug/
 
 *core.*
 *whlmp4_json_files.zip
+*whl
+
+.vscode
+.vscode/*
+.idea
+.idea/*
