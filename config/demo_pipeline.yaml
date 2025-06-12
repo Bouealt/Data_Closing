@@ -2,7 +2,8 @@ runner:
   __type__: "PipelineRunner"
   workers: 2
 #  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224"
-  directory: "/liuzhuo/reps/data/test_264"
+  directory: "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224"
+#  directory: "/liuzhuo/reps/data/test_264"
 #  directory: "/defaultShare/data_closing/scenes/aebs/case_taix_aeb/shenzheng_20250223-20250224_test_264"
   output_directory: &output_directory "/liuzhuo/reps/data/test_1000_vlm_05302"
   enable_deduplicate: true
