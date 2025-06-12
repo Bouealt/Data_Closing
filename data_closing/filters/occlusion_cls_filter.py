@@ -14,18 +14,24 @@ import numpy as np
 
 @FILTER.register_module()
 class AbnormalSceneFilter:
+    """
+    Occlusion scene detection filter.
+
+    Attributes:
+        neg_thr (float): Threshold
+        abnormal_count_thre (int): Abnormal frame count threshold
+
+    Returns:
+        string + bool
+    """
     def __init__(self, neg_thr=0.70,
                  abnormal_count_thre = 20,
-                 model_path: str =  "/liuzhuo/reps/models/recognizer_occlusion_aebs_exp0412.pth",
                  *args, **kwargs):
 
         self.neg_thr = neg_thr
-        self.model_path =model_path
         self.abnormal_count_thre = abnormal_count_thre
 
-
     def apply(self, data):
-
         abnormal_count = 0
         have_abnormal_scene = False
         scene_abnormal_list = []

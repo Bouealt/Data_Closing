@@ -9,15 +9,22 @@ from .object_tracker import SimpleSortTracker
 
 @FILTER.register_module()
 class CutinCutoutFilter:
-    CLS_NAMES = [
-        'car',
-    ]
+    """
+    CIPV cut-in/cut-out detection filter.
+
+    Args:
+        threshold (float): Detection confidence threshold
+        tracker (SimpleSortTracker): Object tracker instance
+
+    Returns:
+        string + bool
+    """
+    CLS_NAMES = ['car',]
     def __init__(self, threshold=0.5, *args, **kwargs):
         self.threshold = threshold
         self.tracker = SimpleSortTracker(max_age=10, n_init=3)
 
     def apply(self, data):
-        metainfo = data["metainfo"]
         parsed_headers = data["parsed_headers"]
         aeb_headers: Optional[List[Dict[str, Any]]] = parsed_headers.get("aeb_header_parser", None)
         det_headers = parsed_headers.get("det_header_parser", None)
@@ -26,7 +33,6 @@ class CutinCutoutFilter:
         have_cutin_cutout = False
         steering_map = {}
         video_width = data["metainfo"]["raw_ai_info"]["ai_info"]["width"]
-        video_height = data["metainfo"]["raw_ai_info"]["ai_info"]["height"]
         if aeb_headers:
             for header in aeb_headers:
                 frame_pts = header.get("frame_pts")
@@ -41,7 +47,6 @@ class CutinCutoutFilter:
             for track_id, tracks in cipv_trajectory.items():
                 if len(tracks) < 2:
                     continue
-
                 center_trajectory = np.array([
                     [t["x"] + t["w"] / 2, t["y"] + t["h"] / 2] for t in tracks
                 ])

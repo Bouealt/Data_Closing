@@ -6,7 +6,6 @@ from mmdet.apis import DetInferencerADAS as DetInference
 
 from .abc_extractor import ABCExtractor
 from ..utils.classes_utils import ClassesParser, classes_to_prompt, prompt_to_classes
-from ..utils.mm_utils import load_video
 from ..core import utils
 from ..registry import EXTRACTOR
 
@@ -15,8 +14,20 @@ from loguru import logger
 
 @EXTRACTOR.register_module()
 class DetGdinoExtractor(ABCExtractor):
-    LOAD_FUNC = load_video
+    """
+    Object detection feature extractor based on GDINO model.
 
+    Args:
+        config_path (str): Path to model configuration file
+        checkpoint_path (str): Path to pre-trained model weights
+        prompt (str): Text prompt for detection guidance
+        classes (List[Dict]): List of target detection classes
+        pref_score_thr (float): Confidence threshold for preferred classes
+        device (str): Computation device (CPU/GPU)
+
+    Returns:
+            List: det_roi_results
+    """
     def __init__(
         self,
         config_path: str,
@@ -27,11 +38,13 @@ class DetGdinoExtractor(ABCExtractor):
         device: str = "cuda:0",
         **kwargs
     ) -> None:
+
         self._config_path = config_path
         self._checkpoint_path = checkpoint_path
         self._device: str = device
         self._pref_score_thr = pref_score_thr
         self._classes = ClassesParser(classes)
+
 
         # Convert prompt to class list and validate
         self._all_classes = prompt_to_classes(prompt)  # [{'cls_idx': 0, 'cls_name': 'car'}, ...]
@@ -58,8 +71,6 @@ class DetGdinoExtractor(ABCExtractor):
         metainfo = data["metainfo"]
         video_file = metainfo["video_file"]
         parsed_headers = data.get("parsed_headers", {})
-        aeb_headers: Optional[List[Dict[str, Any]]] = parsed_headers.get("aeb_header_parser")
-        det_headers = parsed_headers.get("det_header_parser")
 
         expected_indices = self.extract_frame_indices(data)
         expected_indices = sorted(expected_indices)
@@ -97,10 +108,9 @@ class DetGdinoExtractor(ABCExtractor):
         }
 
     def _infer(self, img: np.ndarray):
-        """处理当帧图片
-
+        """
         Args:
-            img (np.ndarray): cv2 读取的图片 [H, W, C]
+            img (np.ndarray): cv2 [H, W, C]
 
         Returns:
             List:
@@ -121,7 +131,7 @@ class DetGdinoExtractor(ABCExtractor):
         label_names = pred.pred_instances.label_names
         valid_index = scores > self._pref_score_thr
         bboxes = bboxes[valid_index]
-        # 转换成 xywh 格式
+        # transform xywh
         bboxes[:, [2, 3]] = bboxes[:, [2, 3]] - bboxes[:, [0, 1]]
         scores = scores[valid_index]
         label_names: List[str] = [label_names[i]
@@ -129,7 +139,7 @@ class DetGdinoExtractor(ABCExtractor):
         label_idx = pred.pred_instances.labels.cpu().numpy()[valid_index]
         det_roi_results = []
         for bbox, score, label_name, label_idx in zip(bboxes, scores, label_names, label_idx):
-            # 和 .parsed_headers.det_header_parser 尽量一致的输出
+            # .parsed_headers.det_header_parser same output
             det_roi_results.append({
                 "x": int(bbox[0]),
                 "y": int(bbox[1]),

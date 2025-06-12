@@ -2,10 +2,10 @@ runner:
   __type__: "PipelineRunner"
   workers: 2
 #  directory: "/sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224"
-  directory: "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224"
-#  directory: "/liuzhuo/reps/data/test_264"
+#  directory: "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224"
+  directory: "/liuzhuo/reps/data/test_264"
 #  directory: "/defaultShare/data_closing/scenes/aebs/case_taix_aeb/shenzheng_20250223-20250224_test_264"
-  output_directory: &output_directory "/liuzhuo/reps/data/test_1000_vlm_05302"
+  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0612"
   enable_deduplicate: true
   enable_validate: true
   resume: true # 跳过已经完成的文件。（即 output_directory 已存在完整的输出）
@@ -154,11 +154,8 @@ runner:
       num_frame_threshold: 8
     - __type__: "AbnormalSceneFilter"
       neg_thr: 0.7
-      cls_num: 2
       abnormal_count_thre: 20
-      model_path: "/liuzhuo/reps/models/recognizer_occlusion_aebs_exp0412.pth"
     - __type__: "ClassifySceneFilter"
-      small_pth: "/liuzhuo/reps/models/scene_epoches_32.pth"
     - __type__: "VlmSceneFilter"
     - __type__: "TurnLeftFilter"
     - __type__: "ErrorMatchFilter"

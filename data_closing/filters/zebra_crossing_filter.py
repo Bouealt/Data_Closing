@@ -9,6 +9,19 @@ from .object_tracker import SimpleSortTracker
 
 @FILTER.register_module()
 class ZebraCrossingFilter:
+    """
+    Zebra crossing detection filter with tracking capabilities.
+
+    Args:
+        bbox_threshold (float): Bounding box confidence threshold
+        class_name (str): Target class name for detection
+        required_frames (int): Minimum frames for confirmation
+        tracker (SimpleSortTracker): Object tracker instance
+
+    Returns:
+        string + bool
+    """
+
     def __init__(self, bbox_threshold=0.3,
                  class_name: str = "zebra_crossing",
                  max_age: int = 10,

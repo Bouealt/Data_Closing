@@ -13,6 +13,18 @@ import numpy as np
 
 @FILTER.register_module()
 class CipvErrorFilter:
+    """
+    CIPV (Closest In Path Vehicle) error detection filtering module.
+
+    Args:
+        consecu_thre (int): Consecutive frame threshold for error detection
+        CLASS_MAP (Dict): Class name mapping dictionary
+        CLS_NAMES (List): List of valid class names
+
+    Returns:
+        string + bool
+    """
+
     def __init__(self,
                  consecu_thre = 5,
                  *args, **kwargs):
@@ -31,9 +43,7 @@ class CipvErrorFilter:
 
     def apply(self, data):
         consecutive_abnormal = 0
-        metainfo = data["metainfo"]
         parsed_headers = data["parsed_headers"]
-        aeb_headers: Optional[List[Dict[str, Any]]] = parsed_headers.get("aeb_header_parser", None)
         det_headers = parsed_headers.get("det_header_parser", None)
         det_headers_lm = data["extractor_results"]["det_gdino_extractor"]
 
@@ -55,7 +65,6 @@ class CipvErrorFilter:
                 "have_error_cipv": False}}
 
     def check_abnormal(self, plate_header, lm_header):
-
         plate_boxes, plate_classes = [], []
         for det_roi in plate_header["det_roi"]:
             if (cls_name := det_roi["cls_name"].lower()) in self.CLS_NAMES and det_roi["is_cipv"] == 'true':
@@ -63,7 +72,7 @@ class CipvErrorFilter:
                 y = det_roi["y"]
                 w = det_roi["w"]
                 h = det_roi["h"]
-                converted_bbox = [x, y, x + w, y + h]  # 转换为 x1, y1, x2, y2
+                converted_bbox = [x, y, x + w, y + h]  # transform x1, y1, x2, y2
                 plate_boxes.append(converted_bbox)
                 plate_classes.append(cls_name)
 
@@ -71,17 +80,14 @@ class CipvErrorFilter:
         platelm_classes = []
         for det in lm_header["det_roi"]:
             if (mapped_cls := self.CLASS_MAP.get(det["clz_name"])) is not None:
-
                 x = det["x"]
                 y = det["y"]
                 w = det["w"]
                 h = det["h"]
-
-                converted_bbox = [x, y, x + w, y + h]  # 转换为 x1, y1, x2, y2
+                converted_bbox = [x, y, x + w, y + h]  # transform x1, y1, x2, y2
                 platelm_boxes.append(converted_bbox)
                 platelm_classes.append(mapped_cls)
 
-        # 检测未匹配的板端结果
         abnormal = False
         for p_box, p_cls in zip(plate_boxes, plate_classes):
             match = False
@@ -94,18 +100,14 @@ class CipvErrorFilter:
                 return abnormal
         return abnormal
 
-
-
     def calculate_iou(self, box1, box2):
-        """计算两个bbox的IOU（交并比）"""
+        """caculate bbox IOU"""
         x1 = max(box1[0], box2[0])
         y1 = max(box1[1], box2[1])
         x2 = min(box1[2], box2[2])
         y2 = min(box1[3], box2[3])
-
         inter = max(0, x2 - x1) * max(0, y2 - y1)
         area1 = (box1[2] - box1[0]) * (box1[3] - box1[1])
         area2 = (box2[2] - box2[0]) * (box2[3] - box2[1])
         union = area1 + area2 - inter
-
         return inter / union if union != 0 else 0

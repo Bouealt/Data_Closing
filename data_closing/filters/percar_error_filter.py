@@ -13,6 +13,18 @@ import numpy as np
 
 @FILTER.register_module()
 class ErrorMatchFilter:
+    """
+    Error matching detection filter.
+
+    Args:
+        consecu_thre (int): Consecutive frame threshold
+        total_thre (int): Total frame threshold
+        CLASS_MAP (Dict): Class name mapping dictionary
+        CLS_NAMES (List): List of valid class names
+
+    Returns:
+        string + bool
+    """
     def __init__(self,
                  consecu_thre = 5,
                  total_thre = 25,
@@ -30,13 +42,10 @@ class ErrorMatchFilter:
         }
         self.CLS_NAMES = list(self.CLASS_MAP.keys())
 
-
     def apply(self, data):
         consecutive_abnormal = 0
         total_abnormal = 0
-        metainfo = data["metainfo"]
         parsed_headers = data["parsed_headers"]
-        aeb_headers: Optional[List[Dict[str, Any]]] = parsed_headers.get("aeb_header_parser", None)
         det_headers = parsed_headers.get("det_header_parser", None)
         det_headers_lm = data["extractor_results"]["det_gdino_extractor"]
 
@@ -59,7 +68,6 @@ class ErrorMatchFilter:
                 "have_error_match": False}}
 
     def check_abnormal(self, plate_header, lm_header):
-
         plate_boxes, plate_classes = [], []
         for det_roi in plate_header["det_roi"]:
             if (cls_name := det_roi["cls_name"].lower()) in self.CLS_NAMES:
@@ -67,7 +75,7 @@ class ErrorMatchFilter:
                 y = det_roi["y"]
                 w = det_roi["w"]
                 h = det_roi["h"]
-                converted_bbox = [x, y, x + w, y + h]  # 转换为 x1, y1, x2, y2
+                converted_bbox = [x, y, x + w, y + h]
                 plate_boxes.append(converted_bbox)
                 plate_classes.append(cls_name)
 
@@ -81,16 +89,15 @@ class ErrorMatchFilter:
                 w = det["w"]
                 h = det["h"]
 
-                converted_bbox = [x, y, x + w, y + h]  # 转换为 x1, y1, x2, y2
+                converted_bbox = [x, y, x + w, y + h]
                 platelm_boxes.append(converted_bbox)
                 platelm_classes.append(mapped_cls)
 
-        # 检测未匹配的板端结果
         abnormal = False
         for p_box, p_cls in zip(plate_boxes, plate_classes):
             match = False
             for m_box, m_cls in zip(platelm_boxes, platelm_classes):
-                if p_cls == m_cls and self.calculate_iou(p_box, m_box) >= 0.5:  # IoU阈值设为0.5
+                if p_cls == m_cls and self.calculate_iou(p_box, m_box) >= 0.5:
                     match = True
                     break
             if not match:
@@ -98,9 +105,8 @@ class ErrorMatchFilter:
                 return abnormal
         return abnormal
 
-
     def calculate_iou(self, box1, box2):
-        """计算两个bbox的IOU（交并比）"""
+        """caculate bbox IOU"""
         x1 = max(box1[0], box2[0])
         y1 = max(box1[1], box2[1])
         x2 = min(box1[2], box2[2])

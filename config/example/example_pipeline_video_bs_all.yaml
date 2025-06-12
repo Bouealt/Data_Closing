@@ -151,11 +151,8 @@ runner:
       num_frame_threshold: 8
     - __type__: "AbnormalSceneFilter"
       neg_thr: 0.7
-      cls_num: 2
       abnormal_count_thre: 20
-      model_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_occcls_v1.0.pth"
     - __type__: "ClassifySceneFilter"
-      small_pth: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_classify_v1.0.pth"
     - __type__: "VlmSceneFilter"
     - __type__: "TurnLeftFilter"
     - __type__: "ErrorMatchFilter"

@@ -10,9 +10,19 @@ from .abc_filter import ABCFilter
 from ..core import utils
 from .object_tracker import SimpleSortTracker
 
-#Todo 对向车右转
+#TODO turn right
 @FILTER.register_module()
 class TurnLeftFilter:
+    """
+    Left-turn and u-turn maneuver detection filter.
+
+    Args:
+        threshold (float): Detection confidence threshold
+        tracker (SimpleSortTracker): Object tracker instance
+
+    Returns:
+        string + bool
+    """
     CLS_NAMES = [
         'car_front',
     ]

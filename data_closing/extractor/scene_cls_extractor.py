@@ -5,9 +5,8 @@ import torch
 import numpy as np
 from typing import Dict, List, Optional, Any
 
-from .scene_cnn_model.Classify_nets import ClassifyNet_brach1
+from .scene_cls_model.Classify_nets import ClassifyNet_brach1
 from .abc_extractor import ABCExtractor
-from ..utils.mm_utils import load_video
 from ..core import utils
 from ..registry import EXTRACTOR
 
@@ -16,15 +15,22 @@ from loguru import logger
 
 @EXTRACTOR.register_module()
 class DetSceneExtractor(ABCExtractor):
-    LOAD_FUNC = load_video
+    """
+    Scene classification feature extractor for traffic scenarios.
 
+    Args:
+        checkpoint_path (str): Path to scene classification model weights
+        device (str): Computation device (CPU/GPU)
+        
+    Returns:
+        List: model results
+    """
     def __init__(
         self,
-        checkpoint_path: str = '/liuzhuo/reps/models/scene_epoches_32.pth',
+        checkpoint_path: str = '/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_classify_v1.0.pth',
         device: str = "cuda:0",
         **kwargs
     ) -> None:
-
 
         self.version_name = 'scene_20240509'
         self.street_names = ['city', 'highway', 'parking', 'gas', 'country', 'underground_parking']
@@ -37,9 +43,7 @@ class DetSceneExtractor(ABCExtractor):
         self.small_model.cuda().eval()
         self.small_insize_w, self.small_insize_h = 144, 96
 
-
     def apply(self, data):
-        
         video_path = data["metainfo"]["video_file"]
         vc = cv2.VideoCapture(video_path)
         frames_count = vc.get(cv2.CAP_PROP_FRAME_COUNT)
@@ -50,17 +54,13 @@ class DetSceneExtractor(ABCExtractor):
                 ret, frame = vc.read()
             except:
                 continue
-
             if not ret:
                 continue
 
             pred_scene_small, pred_street_small = self._infer_model(self.small_model, frame, self.small_insize_w, self.small_insize_h)
-
             video_frame_res_lst.append({"frame_id":i, "street_results": pred_street_small[0],  "scene_results": pred_scene_small[0]})
-
         vc.release()
         results.append(video_frame_res_lst)
-
         return {
             utils.camel_to_snake(self.__class__.__name__): results
         }
@@ -79,5 +79,4 @@ class DetSceneExtractor(ABCExtractor):
             pred_scene, pred_street = in_model(input)
             scene_np = np.round(pred_scene.cpu().numpy(), 2)
             street_np = np.round(pred_street.cpu().numpy(), 2)
-
         return scene_np.tolist(), street_np.tolist()

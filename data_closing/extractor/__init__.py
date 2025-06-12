@@ -1,6 +1,6 @@
-from .det_extractor_gdino import DetGdinoExtractor
-from .isu_extractor_vlm import DetVlmExtractor
-from .scene_extractor_cnn import DetSceneExtractor
-from .abnormal_extractor_cnn import DetAbnormalExtractor
+from .det_gdino_extractor import DetGdinoExtractor
+from .scene_vlm_extractor import DetVlmExtractor
+from .scene_cls_extractor import DetSceneExtractor
+from .occlusion_cls_extractor import DetAbnormalExtractor
 
 __all__ = ["DetGdinoExtractor", "DetVlmExtractor", "DetSceneExtractor", "DetAbnormalExtractor"]
