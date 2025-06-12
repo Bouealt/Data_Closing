@@ -26,9 +26,10 @@ class ZebraCrossingFilter:
     def apply(self, data):
         have_zebra_crossing = False
         track_id_count = defaultdict(int)
+        # TODO: det result selected by control param
         parsed_headers = data["parsed_headers"]                                      #board results
-        det_headers = parsed_headers.get("det_header_parser", None)
-        # det_headers = data["extractor_results"]["det_gdino_extractor"]                 #large model results
+        # det_headers = parsed_headers.get("det_header_parser", None)
+        det_headers = data["extractor_results"]["det_gdino_extractor"]                 #large model results
         if det_headers is not None:
             zebra_tracks = self._construct_zebra_tracks(det_headers)
 
@@ -48,9 +49,13 @@ class ZebraCrossingFilter:
         zebra_tracks = defaultdict(list)
         for header in det_headers:
             current_detections = []
+            # NOTE: det_roi key difference
+            # - For board models: class name field is "cls_name"
+            # - For other models(e.g., gdino): class name field is "clz_name"
             for det_roi in header["det_roi"]:
-                if (det_roi["cls_name"] == self.class_name and       #########board   cls_name   gdino   clz_name
-                        det_roi["score"] >= self.bbox_threshold):
+                class_name = det_roi.get("cls_name") or det_roi.get("clz_name")
+                if (class_name == self.class_name and
+                        det_roi.get("score", 0) >= self.bbox_threshold):
                     current_detections.append(det_roi)
 
             current_tracks = self.tracker.update(current_detections)
