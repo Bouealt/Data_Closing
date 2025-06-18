@@ -12,6 +12,7 @@ from ..registry import EXTRACTOR
 from loguru import logger
 
 
+
 @EXTRACTOR.register_module()
 class DetGdinoExtractor(ABCExtractor):
     """
@@ -71,9 +72,9 @@ class DetGdinoExtractor(ABCExtractor):
         metainfo = data["metainfo"]
         video_file = metainfo["video_file"]
         parsed_headers = data.get("parsed_headers", {})
-
         expected_indices = self.extract_frame_indices(data)
         expected_indices = sorted(expected_indices)
+
 
         cap = cv2.VideoCapture(video_file)
         if not cap.isOpened():
