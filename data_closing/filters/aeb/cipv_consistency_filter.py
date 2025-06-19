@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...registry import FILTER
 from ..abc_filter import ABCFilter
 from ...core import utils
-from ...utils.classes_utils import validate_target_classes, ClassesMap, match_iou_lm
+from ...utils.classes_utils import validate_target_classes, ClassesMap, classes_adjust_bbox_bottom_third
 
 @FILTER.register_module()
 class CipvConsistencyFilter(ABCFilter):
@@ -48,7 +48,7 @@ class CipvConsistencyFilter(ABCFilter):
                  target_classes: Optional[List[str]] = None,
                  iou_threshold = 0.50,
                  min_frames = 5,
-                 iou_match = False,
+                 adjust_bbox_bottom_third = True,
                  *args, **kwargs):
         """
         Initializes the CIPV consistency filter.
@@ -60,6 +60,7 @@ class CipvConsistencyFilter(ABCFilter):
             target_classes (List[str], optional): Valid CIPV class names. Uses DEFAULT_TARGET_CLASSES if None.
             iou_threshold (float, optional): IoU threshold for bounding box matching (0.0 to 1.0).
             min_frames (int, optional): Minimum consecutive abnormal frames to trigger inconsistency.
+            adjust_bbox_bottom_third (bool, optional): Whether to adjust specified classes' bbox to bottom 1/3. Default is True.
             *args: Additional positional arguments.
             **kwargs: Additional keyword arguments.
         """
@@ -71,7 +72,7 @@ class CipvConsistencyFilter(ABCFilter):
         self.classes_map = ClassesMap(task_id=task_id)
         self.iou_threshold = iou_threshold
         self.min_frames = min_frames
-        self.iou_match = iou_match
+        self.adjust_bbox_bottom_third = adjust_bbox_bottom_third
         
         self.print_init_info()
 
@@ -172,8 +173,8 @@ class CipvConsistencyFilter(ABCFilter):
             cls_name = det.get("cls_name", "").lower()
             if self.classes_map.map_class(cls_name) in self.target_classes:
                 x, y, w, h = det["x"], det["y"], det["w"], det["h"]
-                if self.iou_match:
-                    x, y, w, h = match_iou_lm(cls_name, x, y, w, h)
+                if self.adjust_bbox_bottom_third:
+                    x, y, w, h = classes_adjust_bbox_bottom_third(cls_name, x, y, w, h)
                 boxes.append([x, y, x + w, y + h])
                 classes.append(cls_name)
         return boxes, classes

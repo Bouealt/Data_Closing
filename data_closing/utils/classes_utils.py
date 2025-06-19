@@ -102,7 +102,7 @@ def validate_target_classes(target_classes, default_classes, logger_tag=""):
     return valid_classes
 
 
-def match_iou_lm(cls_name, x, y, w, h):
+def classes_adjust_bbox_bottom_third(cls_name, x, y, w, h):
     """
     Adjusts the detection bounding box to match the bottom 1/3 region used on the device for specific classes.
 
@@ -125,17 +125,17 @@ def match_iou_lm(cls_name, x, y, w, h):
             - h (float): Set to 1/3 of the original height.
 
     Note:
-        Only the following classes are adjusted:
+        AEB Board detection model: Only the following classes are adjusted:
+        http://192.168.80.89/rm_ai_group5/data_closing/issues/4
         ['car_front', 'car_big_front', 'car_reg', 'car_big_reg', 'tricycle_reg']
-
         For all other classes, the original bounding box is returned unchanged.
     """
     target_classes = ['car_front', 'car_big_front', 'car_reg', 'car_big_reg', 'tricycle_reg']
 
     if cls_name in target_classes:
 
-        new_y = y + (2 / 3) * h
-        new_h = h / 3
+        new_y = int(y + (2 / 3) * h)
+        new_h = int(h / 3.0)
         return x, new_y, w, new_h
     else:
         return x, y, w, h
