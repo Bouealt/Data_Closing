@@ -1,10 +1,10 @@
 import json
-from data_closing.extractor.det_extractor_gdino import DetGdinoExtractor
+from data_closing.extractor.det_extractor_gdino import GdinoDetExtractor
 
 
 def test_det_gdino_extractor():
     # Initialize the extractor with dummy parameters
-    extractor = DetGdinoExtractor(
+    extractor = GdinoDetExtractor(
         config_path="/liuzhuo/reps/mmdetectionv3.2/rm_grounding_dino_swin-l_pretrain_all.py",
         checkpoint_path="/liuzhuo/reps/mmdetectionv3.2/epoch_12.pth",
         prompt="car . person .",

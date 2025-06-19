@@ -48,3 +48,167 @@ def prompt_to_classes(prompt: str) -> List[Dict]:
     """
     class_names = [cls.strip() for cls in prompt.strip().split('.') if cls.strip()]
     return [{"cls_idx": idx, "cls_name": name} for idx, name in enumerate(class_names)]
+
+
+def clean_label_name(name: str) -> str:
+    """
+    Clean and normalize a label name by removing parentheses and replacing underscores.
+
+    This function is used to preprocess class label names output by detection models,
+    such as GDINO, to ensure consistent formatting for comparison and mapping.
+
+    Processing steps:
+        1. Remove any substrings within parentheses (e.g., 'car(big)' -> 'car').
+        2. Replace all underscores '_' with spaces.
+        3. Remove any duplicate spaces (e.g., 'car  reg' -> 'car reg').
+
+    Args:
+        name (str): The original label name to be cleaned.
+
+    Returns:
+        str: The cleaned label name.
+    """
+    name = re.sub(r'\(.*\)', '', name)
+    name = re.sub(r'_', ' ', name)
+    name = re.sub(r'  ', ' ', name)
+    return name
+
+
+def validate_target_classes(target_classes, default_classes, logger_tag=""):
+    """
+    Validate and filter target_classes, removing unsupported values and issuing warnings if needed.
+
+    Args:
+        target_classes (list or None): List of user-specified class names, or None to use all defaults.
+        default_classes (list or tuple): Supported class names.
+        logger_tag (str): Tag or class name to use in warning messages.
+
+    Returns:
+        list: List of valid class names present in default_classes.
+
+    Raises:
+        None. Issues a logger.warning if unsupported class names are provided.
+    """
+    if target_classes is None:
+        return list(default_classes)
+    default_set = set(default_classes)
+    valid_classes = [cls for cls in target_classes if cls in default_set]
+    invalid_classes = [cls for cls in target_classes if cls not in default_set]
+    if invalid_classes:
+        logger.warning(
+            f"{logger_tag} Some target_classes are not recognized and will be ignored: {invalid_classes}. "
+            f"Supported classes are: {list(default_classes)}"
+        )
+    return valid_classes
+
+
+class ClassesMap:
+    """
+    Class name mapping utility supporting multiple tasks.
+
+    Provides class name normalization based on the specified task_id,
+    supporting default mappings for different tasks such as 'aeb' and 'dms'.
+
+    Attributes:
+        task_id (str): The task identifier ('aeb', 'dms', etc.).
+        _map_class (dict): The class mapping dictionary for the current task.
+
+    Example:
+        >>> mapper = ClassesMap(task_id='aeb')
+        >>> mapper.map_class('car reg')
+        'car_reg'
+        >>> dms_mapper = ClassesMap(task_id='dms')
+        >>> dms_mapper.map_class('eye_close')
+        'fatigue'
+    """
+
+    # Default mappings for supported tasks
+    DEFAULT_MAPS = {
+        "aeb": {
+            "car": "car",
+            "bus": "bus",
+            "truck": "truck",
+            "car_reg": "car_reg",
+            "car_big_reg": "car_big_reg",
+            "car_front": "car_front",
+            "car_big_front": "car_big_front",
+            "tricyclist": "tricyclist",
+            "tricycle_reg": "tricycle_reg",
+            "pedestrian": "person",
+            "motorcyclist": "motorcyclist",
+            "bicyclist": "bicyclist",
+            "zebra_crossing": "zebra_crossing",
+
+            "person_o": "person",
+            "car reg": "car_reg",
+            "car big reg": "car_big_reg",
+            "car front": "car_front",
+            "car big front": "car_big_front",
+            "tricycle reg": "tricycle_reg",
+            "zebra crossing": "zebra_crossing",
+        },
+        "dms": {
+            "face": "face",
+            "hand": "hand",
+            "head": "head",
+            "body": "body",
+            
+        },
+        "dsc": {
+            # TODO
+        },
+        "bsd": {
+            # TODO  
+        }
+    }
+
+    def __init__(self, task_id: str = "aeb", custom_map: dict = None):
+        """
+        Initializes ClassesMap for a specific task.
+
+        Args:
+            task_id (str): The task type, e.g., 'aeb', 'dms'. Defaults to 'aeb'.
+            custom_map (dict, optional): Custom mapping to override or add to the default.
+        """
+        self.task_id = task_id.lower()
+        if task_id in self.DEFAULT_MAPS:
+            self._map_classes = self.DEFAULT_MAPS[task_id].copy()
+        else:
+            self._map_classes = {}
+
+        if custom_map:
+            self._map_classes.update(custom_map)
+
+    def map_class(self, class_name: str) -> str:
+        """
+        Maps an input class name to its normalized version.
+
+        Args:
+            class_name (str): The input class name.
+
+        Returns:
+            str: The normalized class name. If not found, returns the original name.
+        """
+        return self._map_classes.get(class_name.lower(), class_name)
+
+    def add_mapping(self, original_name: str, target_name: str) -> None:
+        """
+        Adds or updates a mapping from an original class name to a target name.
+
+        Args:
+            original_name (str): The original class name.
+            target_name (str): The normalized target class name.
+        """
+        self._map_classes[original_name] = target_name
+
+    def map_classes(self, class_names: list) -> list:
+        """
+        Batch maps a list of class names to their normalized versions.
+
+        Args:
+            class_names (list): List of input class names.
+
+        Returns:
+            list: List of normalized class names.
+        """
+        return [self._map_classes(name) for name in class_names]
