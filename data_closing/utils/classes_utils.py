@@ -1,7 +1,37 @@
-# CLasses utils
+"""
+classes_utils.py
+===============
+
+Utility functions and classes for handling object class information, prompts, label mapping,
+and bounding box adjustments in detection/classification pipelines.
+
+This module provides helpers to:
+    - Parse and convert between class lists and prompt strings.
+    - Clean and normalize label names for robust comparison.
+    - Validate and filter target class names against allowed sets.
+    - Adjust bounding boxes for specific categories (e.g., use bottom 1/3).
+    - Maintain flexible class mappings for multiple task domains (AEB, DMS, etc.).
+
+Classes:
+    - ClassesParser: Parses class and attribute indices to class/attribute names.
+    - ClassesMap: Provides class name normalization and mapping across tasks.
+
+Functions:
+    - classes_to_prompt: Convert class list to a prompt string.
+    - prompt_to_classes: Parse prompt string back to class dicts.
+    - clean_label_name: Clean and normalize a label name for comparison.
+    - validate_target_classes: Validate/filter class names against defaults.
+    - adjust_bbox_bottom_third: Adjusts box to bottom third for specified categories.
+
+Typical usage example:
+    >>> from classes_utils import classes_to_prompt, ClassesMap
+    >>> prompt = classes_to_prompt([{"cls_idx": 0, "cls_name": "car"}])
+    >>> mapper = ClassesMap(task_id='aeb')
+    >>> norm_name = mapper.map_class('car reg')
+"""
 
 import re
-from typing import List, Dict, AnyStr
+from typing import List, Dict, Union, Tuple
 from loguru import logger
 
 class ClassesParser:
@@ -102,7 +132,13 @@ def validate_target_classes(target_classes, default_classes, logger_tag=""):
     return valid_classes
 
 
-def classes_adjust_bbox_bottom_third(cls_name, x, y, w, h):
+def adjust_bbox_bottom_third(
+    cls_name: str, 
+    x: Union[int, float], 
+    y: Union[int, float], 
+    w: Union[int, float], 
+    h: Union[int, float]
+) -> Tuple[Union[int, float], Union[int, float], Union[int, float], Union[int, float]]:
     """
     Adjusts the detection bounding box to match the bottom 1/3 region used on the device for specific classes.
 
@@ -130,15 +166,18 @@ def classes_adjust_bbox_bottom_third(cls_name, x, y, w, h):
         ['car_front', 'car_big_front', 'car_reg', 'car_big_reg', 'tricycle_reg']
         For all other classes, the original bounding box is returned unchanged.
     """
-    target_classes = ['car_front', 'car_big_front', 'car_reg', 'car_big_reg', 'tricycle_reg']
+    target_classes = {
+        'car_front', 'car_big_front', 'car_reg', 'car_big_reg', 'tricycle_reg'
+    }
 
-    if cls_name in target_classes:
-
-        new_y = int(y + (2 / 3) * h)
-        new_h = int(h / 3.0)
-        return x, new_y, w, new_h
-    else:
-        return x, y, w, h
+    
+    cls_key = cls_name.lower().replace(" ", "_")
+    if cls_key in target_classes:
+        new_y = y + (2.0 / 3.0) * h
+        new_h = h / 3.0
+        return type(x)(x), type(y)(new_y), type(w)(w), type(h)(new_h)
+    
+    return x, y, w, h
 
 
 class ClassesMap:
