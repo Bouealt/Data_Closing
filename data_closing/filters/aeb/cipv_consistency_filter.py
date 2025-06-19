@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...registry import FILTER
 from ..abc_filter import ABCFilter
 from ...core import utils
-from ...utils.classes_utils import validate_target_classes, ClassesMap, classes_adjust_bbox_bottom_third
+from ...utils.classes_utils import validate_target_classes, ClassesMap, adjust_bbox_bottom_third
 
 @FILTER.register_module()
 class CipvConsistencyFilter(ABCFilter):
@@ -174,7 +174,7 @@ class CipvConsistencyFilter(ABCFilter):
             if self.classes_map.map_class(cls_name) in self.target_classes:
                 x, y, w, h = det["x"], det["y"], det["w"], det["h"]
                 if self.adjust_bbox_bottom_third:
-                    x, y, w, h = classes_adjust_bbox_bottom_third(cls_name, x, y, w, h)
+                    x, y, w, h = adjust_bbox_bottom_third(cls_name, x, y, w, h)
                 boxes.append([x, y, x + w, y + h])
                 classes.append(cls_name)
         return boxes, classes

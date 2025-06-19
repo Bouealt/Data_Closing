@@ -6,12 +6,13 @@
 
 runner:
   __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
-  workers: 2                              # 并发 worker 数量，控制同时处理的任务数
+  workers: 1                              # 并发 worker 数量，控制同时处理的任务数
   # extensions: [".h264", ".h265", ".264", ".265", ".mp4"]
   extensions: [".h264", ".h265", ".264", ".265"]
 
   directory:                              # 输入数据路径（可添加多个目录）
-    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
+    - /qsjiang/dataclosing/temp/one_samples
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250302-20250303
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250309-20250310
@@ -21,8 +22,8 @@ runner:
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250409-20250410
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250417-20250418
 
-  output_directory: &output_directory "/temp/shenzheng_20250223-20250224_test"  # 输出目录
-  intermediate_dir: &tmp_root "/temp/shenzheng_20250223-20250224_test"     # 中间缓存路径
+  output_directory: &output_directory "/qsjiang/dataclosing/temp/one_samples_output"  # 输出目录
+  intermediate_dir: &tmp_root "/qsjiang/dataclosing/temp/one_samples_temp"     # 中间缓存路径
   enable_deduplicate: true               # 是否去重处理（避免重复片段）
   enable_validate: true                  # 是否启用输入合法性校验
   resume: true                           # 若输出已存在，是否跳过（恢复模式）
@@ -167,12 +168,29 @@ runner:
       version: "adas_scene_v1.0_occcls_v1.0"
       checkpoint_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_occcls_v1.0.pth"
 
-    - __type__: "LaneSegExtractor"
-      task_id: aeb
-      extractor_key: lane_seg_extractor
-      device: "cuda:0"
-      version: "adas_lane_v1.1.0"
-      checkpoint_path: "adas_lane_todo"
+    # # Not impl
+    # - __type__: "LaneSegExtractor"
+    #   task_id: aeb
+    #   extractor_key: lane_seg_extractor
+    #   device: "cuda:1"
+    #   version: "adas_lane_v1.1.0"
+    #   checkpoint_path: "adas_lane_todo"
+
+    # # Not recommended
+    # - __type__: "LaneEnsembleExtractor"
+    #   config_path: /defaultShare/data_closing/models/lane/model_best.pth.tar
+    #   vp_model_path: /defaultShare/data_closing/models/lane/exp0219-2_9.pth
+    #   test_dir: *tmp_root
+    #   cut_height: 128
+    #   task: lane_det_2d
+    #   visualize: false
+    #   device: "cuda:0"
+    #   distributed: false
+    #   version: "lane_ensemble_vx.x.x"
+    #   task_id: aeb
+    #   gpu_ids: "0"
+    #   extractor_key: lane_ensemble_extractor
+    #   seed: 42
 
   filters: # filter如果依赖extractors的结果需要先用extractors处理获取感知信息,才能执行filter
     - __type__: "PedestrianCrossingFilter"
@@ -243,7 +261,7 @@ runner:
       filter_key: "have_occlusion_cls"
       min_frames: 20
       occ_threshold: 0.7
-  
+
     - __type__: "SceneClsFilter"
       task_id: aeb
       model_source: "scene_cls_extractor"
@@ -305,6 +323,7 @@ runner:
       filter_key: "have_cipv_consistency"
       iou_threshold: 0.75
       min_frames: 5
+      adjust_bbox_bottom_third: true
 
     - __type__: "ObjectConsistencyFilter"
       task_id: aeb
@@ -327,6 +346,7 @@ runner:
       filter_key: "have_object_consistency"
       iou_threshold: 0.75
       min_frames: 5
+      adjust_bbox_bottom_third: true
 
     - __type__: "CutinCutoutFilter"
       task_id: aeb
