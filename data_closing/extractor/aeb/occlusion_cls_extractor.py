@@ -56,19 +56,7 @@ class OcclusionClsExtractor(ABCExtractor):
             task_id=task_id,
             device=device,
             version=version)
-        
-        """
-        Initializes the occlusion classification extractor.
-
-        Args:
-            checkpoint_path (str): Path to the occlusion classification model weights.
-            device (str, optional): Computation device (e.g., "cuda:0", "cpu"). Defaults to "cuda:0".
-            version (str, optional): Optional version string for the extractor. Defaults to "".
-            task_id (str, optional): Task identifier (e.g., "aeb"). Defaults to "aeb".
-            extractor_key (str, optional): Output key for extractor results. If None, auto-generated.
-            **kwargs: Additional keyword arguments.
-        """
-                
+         
         self._checkpoint_path = checkpoint_path
         # Load pretrained occlusion detection model        
         self._model = BaiduNetOcc(num_classes=2, training=False)

@@ -278,6 +278,7 @@ runner:
         - video_weather
         - video_illumination
         - have_tollbooth
+        - have_tunnel
         - have_bus_station
         - have_construction_zone
         - have_overloaded_vehicle
