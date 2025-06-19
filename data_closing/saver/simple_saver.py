@@ -34,7 +34,8 @@ def save_json_with_overwrite(
         )
     else:
         with open(dst_path, "w") as fp:
-            json.dump(data, fp, indent=2, ensure_ascii=False)
+            # json.dump(data, fp, indent=2, ensure_ascii=False)
+            json.dump(data, fp, ensure_ascii=False)
 
 
 @SAVER.register_module()

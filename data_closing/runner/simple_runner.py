@@ -3,7 +3,6 @@ import functools
 import os
 from matplotlib.pylab import f
 import tqdm
-import yaml
 import multiprocessing as mp
 from loguru import logger
 from typing import Any, Dict, Optional, List, Tuple
@@ -30,14 +29,17 @@ class SimpleRunner(ABCRunner):
         self,
         directory,
         output_directory,
+        intermediate_dir,
         enable_deduplicate=True,
         enable_validate=True,
         extensions: Tuple[str, ...] = ('.h264', '.h265', ".264", ".265"),
         resume: bool = False,
+        *args,
         **kwargs,
     ) -> None:
         self.directory = directory
         self.output_directory = output_directory
+        self.intermediate_dir = intermediate_dir
         self.enable_deduplicate = enable_deduplicate
         self.enable_validate = enable_validate
         self.extensions = extensions
@@ -50,7 +52,6 @@ class SimpleRunner(ABCRunner):
         self._extractors: Optional[List[ABCExtractor]] = None
         self._filters: Optional[List[ABCFilter]] = None
         self._saver: Optional[ABCSaver] = None
-
         self._is_setup = False
 
     def setup(self):
