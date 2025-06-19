@@ -102,6 +102,45 @@ def validate_target_classes(target_classes, default_classes, logger_tag=""):
     return valid_classes
 
 
+def match_iou_lm(cls_name, x, y, w, h):
+    """
+    Adjusts the detection bounding box to match the bottom 1/3 region used on the device for specific classes.
+
+    This function is designed to align the detection results from a large model with the actual
+    cropping behavior on the edge device, which uses only the bottom one-third of the original box
+    for certain object categories.
+
+    Args:
+        cls_name (str): The class name of the detected object.
+        x (float or int): X-coordinate of the top-left corner of the bounding box.
+        y (float or int): Y-coordinate of the top-left corner of the bounding box.
+        w (float or int): Width of the bounding box.
+        h (float or int): Height of the bounding box.
+
+    Returns:
+        tuple: A tuple containing the adjusted bounding box coordinates and dimensions (x, y, w, h).
+            - x (float or int): Unchanged.
+            - y (float): Updated to be the top of the bottom 1/3 section, i.e., y + (2/3) * h.
+            - w (float or int): Unchanged.
+            - h (float): Set to 1/3 of the original height.
+
+    Note:
+        Only the following classes are adjusted:
+        ['car_front', 'car_big_front', 'car_reg', 'car_big_reg', 'tricycle_reg']
+
+        For all other classes, the original bounding box is returned unchanged.
+    """
+    target_classes = ['car_front', 'car_big_front', 'car_reg', 'car_big_reg', 'tricycle_reg']
+
+    if cls_name in target_classes:
+
+        new_y = y + (2 / 3) * h
+        new_h = h / 3
+        return x, new_y, w, new_h
+    else:
+        return x, y, w, h
+
+
 class ClassesMap:
     """
     Class name mapping utility supporting multiple tasks.

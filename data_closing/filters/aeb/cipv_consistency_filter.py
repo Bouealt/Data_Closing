@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...registry import FILTER
 from ..abc_filter import ABCFilter
 from ...core import utils
-from ...utils.classes_utils import validate_target_classes, ClassesMap
+from ...utils.classes_utils import validate_target_classes, ClassesMap, match_iou_lm
 
 @FILTER.register_module()
 class CipvConsistencyFilter(ABCFilter):
@@ -48,6 +48,7 @@ class CipvConsistencyFilter(ABCFilter):
                  target_classes: Optional[List[str]] = None,
                  iou_threshold = 0.50,
                  min_frames = 5,
+                 iou_match = False,
                  *args, **kwargs):
         """
         Initializes the CIPV consistency filter.
@@ -70,6 +71,7 @@ class CipvConsistencyFilter(ABCFilter):
         self.classes_map = ClassesMap(task_id=task_id)
         self.iou_threshold = iou_threshold
         self.min_frames = min_frames
+        self.iou_match = iou_match
         
         self.print_init_info()
 
@@ -170,6 +172,8 @@ class CipvConsistencyFilter(ABCFilter):
             cls_name = det.get("cls_name", "").lower()
             if self.classes_map.map_class(cls_name) in self.target_classes:
                 x, y, w, h = det["x"], det["y"], det["w"], det["h"]
+                if self.iou_match:
+                    x, y, w, h = match_iou_lm(cls_name, x, y, w, h)
                 boxes.append([x, y, x + w, y + h])
                 classes.append(cls_name)
         return boxes, classes

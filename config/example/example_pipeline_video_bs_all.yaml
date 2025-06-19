@@ -6,12 +6,13 @@
 
 runner:
   __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
-  workers: 2                              # 并发 worker 数量，控制同时处理的任务数
+  workers: 1                              # 并发 worker 数量，控制同时处理的任务数
   # extensions: [".h264", ".h265", ".264", ".265", ".mp4"]
   extensions: [".h264", ".h265", ".264", ".265"]
 
   directory:                              # 输入数据路径（可添加多个目录）
-    - /qsjiang/dataclosing/temp/one_samples
+    - /liuzhuo/reps/data/test_264
+    # - /qsjiang/dataclosing/temp/one_samples
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250302-20250303
@@ -22,8 +23,8 @@ runner:
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250409-20250410
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250417-20250418
 
-  output_directory: &output_directory "/qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_output"  # 输出目录
-  intermediate_dir: &tmp_root "/qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_tmp"     # 中间缓存路径
+  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0619"  # 输出目录
+  intermediate_dir: &tmp_root "/liuzhuo/reps/data/video"     # 中间缓存路径
   enable_deduplicate: true               # 是否去重处理（避免重复片段）
   enable_validate: true                  # 是否启用输入合法性校验
   resume: true                           # 若输出已存在，是否跳过（恢复模式）
@@ -171,7 +172,7 @@ runner:
     - __type__: "LaneSegExtractor"
       task_id: aeb
       extractor_key: lane_seg_extractor
-      device: "cuda:0"
+      device: "cuda:1"
       version: "adas_lane_v1.1.0"
       checkpoint_path: "adas_lane_todo"
 
@@ -244,7 +245,7 @@ runner:
       filter_key: "have_occlusion_cls"
       min_frames: 20
       occ_threshold: 0.7
-  
+
     - __type__: "SceneClsFilter"
       task_id: aeb
       model_source: "scene_cls_extractor"
