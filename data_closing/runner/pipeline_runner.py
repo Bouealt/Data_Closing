@@ -36,11 +36,14 @@ class PipelineRunner(SimpleRunner):
         with utils.nesting_tqdm(total=len(video_files),
                                 desc="Processing videos") as pbar:
             # 在只设置使用 1 个进程的情况下，我们就不派生新的进程了，而是直接在当前进程中进行。主要是为了方便调试
+            failed_files = []
             if self._workers == 1:
                 _init_mp_vertical_pipeline(self._config, global_idx, global_locker)
                 for i, file in enumerate(video_files):
-                    _work_mp_vertical_pipeline(file)
+                    result = _work_mp_vertical_pipeline(file)
                     pbar.update(1)
+                    if result and not result[0]:
+                        failed_files.append(result[1])
             else:
                 with mp.Pool(
                     self._workers,
@@ -51,7 +54,14 @@ class PipelineRunner(SimpleRunner):
                         pool.imap_unordered(
                             _work_mp_vertical_pipeline, video_files, chunksize=2)):
                         pbar.update(1)
-                        
+                        if result and not result[0]:
+                            failed_files.append(result[1])
+
+        logger.info(f"{len(video_files)} in total, {len(failed_files)} failed.")
+        if len(failed_files) > 0:
+            logger.warning("failed files:")
+            for f in failed_files:
+                logger.warning(f"\t{f}")
         # release cpu,gpu,intermediate_dir
         if os.path.exists(self.intermediate_dir):
             shutil.rmtree(self.intermediate_dir)
@@ -64,7 +74,6 @@ class PipelineRunner(SimpleRunner):
             torch.cuda.empty_cache()
             logger.info("PyTorch GPU cache has been cleared.")
 
-
     def _initialize_config(self):
         """
         模组初始化交给 VerticalPipeline 在另外一个进程进行
@@ -76,6 +85,7 @@ class PipelineRunner(SimpleRunner):
         else:
             logger.info("building loader")
             self._loader = build_from_cfg(self._config, LOADER)
+
 
 @RUNNER.register_module()
 class VerticalPipeline:
@@ -126,6 +136,17 @@ class VerticalPipeline:
         assert self._saver
 
         results = self._loader.load(file)
+        # @20250620 我们要在 loader 之后检查 HeaderParser 是否都正常处理了。
+        parsed_successfully = False
+        if len(results) == 1 \
+                and (res := results[0]) \
+                and "parsed_headers" in res \
+                and (parsed_headers := res["parsed_headers"]) \
+                and all([len(parsed_headers[name]) > 0 for name in parsed_headers]):
+            parsed_successfully = True
+        if not parsed_successfully:
+            return False, file, "header parse failed"
+
         if self._extractors:
             for result in results:
                 result["extractor_results"] = {}
@@ -155,6 +176,7 @@ class VerticalPipeline:
                 "filter_results": filter_results
             })
         self._saver.save(all_filters_result)
+        return True, file, ""
 
 
 _mp_vertical_pipeline = None
