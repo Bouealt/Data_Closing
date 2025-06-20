@@ -15,3 +15,7 @@ av
 datasets
 qwen_vl_utils
 peft
+
+# lane model
+timeout_decorator
+jsonlines

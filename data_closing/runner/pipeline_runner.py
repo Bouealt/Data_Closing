@@ -1,8 +1,13 @@
+import os
 import copy
 import functools
 import multiprocessing as mp
 from typing import Any
 from loguru import logger
+
+import shutil
+import gc
+import torch
 
 from .simple_runner import SimpleRunner
 from ..registry import RUNNER, LOADER, EXTRACTOR, FILTER, SAVER, build_from_cfg
@@ -46,6 +51,19 @@ class PipelineRunner(SimpleRunner):
                         pool.imap_unordered(
                             _work_mp_vertical_pipeline, video_files, chunksize=2)):
                         pbar.update(1)
+                        
+        # release cpu,gpu,intermediate_dir
+        if os.path.exists(self.intermediate_dir):
+            shutil.rmtree(self.intermediate_dir)
+            logger.info(f"Intermediate directory '{self.intermediate_dir}' has been removed.")
+
+        gc.collect()
+        logger.info("Garbage collection triggered for CPU memory.")
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            logger.info("PyTorch GPU cache has been cleared.")
+
 
     def _initialize_config(self):
         """

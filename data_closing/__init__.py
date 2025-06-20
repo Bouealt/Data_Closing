@@ -1,3 +1,10 @@
+"""modules example
+extractor/project_name/{model_info}_{task_id}_{module_name}.py
+e.g.: extractor/aeb/occlusion_cls_extractor.py
+
+"""
+
+
 import os
 import subprocess
 import sys
