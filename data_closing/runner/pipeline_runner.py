@@ -149,7 +149,8 @@ class VerticalPipeline:
 
         if self._extractors:
             for result in results:
-                result["extractor_results"] = {}
+                if "extractor_results" not in result:
+                    result["extractor_results"] = {}
                 for extractor in self._extractors:
                     extractor_result = extractor.apply(copy.deepcopy(result))
                     result["extractor_results"].update(**extractor_result)
@@ -171,10 +172,9 @@ class VerticalPipeline:
             filter_results = {}
             for filter_result in filter_result_list:
                 filter_results.update(filter_result)
-            all_filters_result.append({
-                **loader_result,
-                "filter_results": filter_results
-            })
+            if "filter_results" not in loader_result:
+                loader_result["filter_results"] = {}
+            loader_result["filter_results"].update(**filter_results)
         self._saver.save(all_filters_result)
         return True, file, ""
 

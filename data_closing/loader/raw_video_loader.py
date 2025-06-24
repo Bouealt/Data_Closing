@@ -38,6 +38,7 @@ class RawPipelineLoader(ABCLoader):
         basename, ext = os.path.splitext(os.path.basename(video_path))
         file_result = {"metainfo": {}, "parsed_headers": {}}
 
+        # ======================================================================================== 解析 json 结果
         # 读取上一次经过 header_parsers 的结果。包含帧头解析/感知增强
         parsed_json_path = os.path.join(
             os.path.dirname(video_path), f"{basename}.{const.FILE_SUFFIX_PARSED}"
@@ -55,6 +56,7 @@ class RawPipelineLoader(ABCLoader):
             logger.warning(f"[Loader] JSON file not found: {parsed_json_path}")
             file_result["metainfo"]["is_parsed_success"] = False
 
+        # ======================================================================================== 原始帧头 json 结果
         # 读取上一次经过 decoder（ExtractTool）的原始结果。包含 ExtractTool 提取的原始结果
         raw_json_path = os.path.join(
             os.path.dirname(video_path), f"{basename}.{const.FILE_SUFFIX_RAW}"
@@ -72,12 +74,28 @@ class RawPipelineLoader(ABCLoader):
             logger.warning(f"[Loader] JSON file not found: {raw_json_path}")
             file_result["metainfo"]["is_raw_success"] = False
 
+        # ======================================================================================== 问题回归 json 结果
+        filter_json_path = os.path.join(
+            os.path.dirname(video_path), f"{basename}.{const.FILE_SUFFIX_FILTER}"
+        )
+        filter_json_data = {}
+        if os.path.exists(filter_json_path):
+            try:
+                with open(filter_json_path, "r") as f:
+                    filter_json_data = json.load(f)
+                    filter_json_data = {"filter_results": filter_json_data}
+            except json.JSONDecodeError:
+                logger.error(f"[Loader] Failed to raw JSON: {filter_json_path}")
+                file_result["metainfo"]["is_raw_success"] = False
+
         file_result["metainfo"].update({
             "video_file": video_path,  # 原始视频文件路径
             "json_file": raw_json_path,  # 原始提取的 json 路径
             "raw_ai_info": raw_json_data,  # 经过 decoder（ExtractTool）的原始结果
         })
         file_result.update(**parsed_json_data)
+        if len(filter_json_data) > 0:
+            file_result.update(**filter_json_data)
         return [file_result]
 
     def _is_valid(self, video_file: str) -> bool:
