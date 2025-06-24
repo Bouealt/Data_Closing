@@ -38,16 +38,15 @@ class RawPipelineLoader(ABCLoader):
         basename, ext = os.path.splitext(os.path.basename(video_path))
         file_result = {"metainfo": {}, "parsed_headers": {}}
 
-        # 读取上一次经过 header_parsers 的结果
+        # 读取上一次经过 header_parsers 的结果。包含帧头解析/感知增强
         parsed_json_path = os.path.join(
             os.path.dirname(video_path), f"{basename}.{const.FILE_SUFFIX_PARSED}"
         )
         parsed_json_data = {}
-
         if os.path.exists(parsed_json_path):
             try:
                 with open(parsed_json_path, "r") as f:
-                    json_data = json.load(f)
+                    parsed_json_data = json.load(f)
                     file_result["metainfo"]["is_parsed_success"] = True
             except json.JSONDecodeError:
                 logger.error(f"[Loader] Failed to parse JSON: {parsed_json_path}")
@@ -56,12 +55,11 @@ class RawPipelineLoader(ABCLoader):
             logger.warning(f"[Loader] JSON file not found: {parsed_json_path}")
             file_result["metainfo"]["is_parsed_success"] = False
 
-        # 读取上一次经过 decoder（ExtractTool）的原始结果
+        # 读取上一次经过 decoder（ExtractTool）的原始结果。包含 ExtractTool 提取的原始结果
         raw_json_path = os.path.join(
             os.path.dirname(video_path), f"{basename}.{const.FILE_SUFFIX_RAW}"
         )
         raw_json_data = {}
-
         if os.path.exists(raw_json_path):
             try:
                 with open(raw_json_path, "r") as f:
@@ -79,7 +77,7 @@ class RawPipelineLoader(ABCLoader):
             "json_file": raw_json_path,  # 原始提取的 json 路径
             "raw_ai_info": raw_json_data,  # 经过 decoder（ExtractTool）的原始结果
         })
-        file_result["parsed_headers"] = parsed_json_data
+        file_result.update(**parsed_json_data)
         return [file_result]
 
     def _is_valid(self, video_file: str) -> bool:
