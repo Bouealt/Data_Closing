@@ -94,15 +94,15 @@ class RawPipelineLoader(ABCLoader):
         basename, ext = os.path.splitext(os.path.basename(video_file))
         is_legal = True
         # is_legal, standardized_name = standardize_file_name(basename)
-
-        if is_valid and is_legal:
-            return True
-        else:
-            if not is_legal:
-                logger.warning(f"[Loader/Validate] Missing metadata for: {video_file}")
-            else:
-                logger.warning(f"[Loader] Skipping illegal name: {basename}")
-            return False
+        return True
+        # if is_valid and is_legal:
+        #     return True
+        # else:
+        #     if not is_legal:
+        #         logger.warning(f"[Loader/Validate] Missing metadata for: {video_file}")
+        #     else:
+        #         logger.warning(f"[Loader] Skipping illegal name: {basename}")
+        #     return False
 
 
 @LOADER.register_module()

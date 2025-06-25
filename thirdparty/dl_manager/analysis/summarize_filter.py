@@ -29,7 +29,8 @@
 }
 """
 
-
+import sys
+sys.path.append('/liuzhuo/reps/data_closing')
 from collections import defaultdict, Counter, OrderedDict
 from data_closing.utils.common_io_utils import get_file_list, load_json_cached
 from loguru import logger
@@ -42,7 +43,9 @@ import copy
 
 # 路径设置
 # FILTER_PATH = "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224"
-FILTER_PATH = "/defaultShare/data_closing/videos/dl_aebs/taix_aeb"
+# FILTER_PATH = "/defaultShare/data_closing/videos/dl_aebs/taix_aeb"
+FILTER_PATH='/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250323-20250324'
+# FILTER_PATH = "/defaultShare/data_closing/scenes/AITestPlatformData/ADAS/8mm-guo/FCW_output"
 REQ_FILTER_KEYS = ["filters"]
 
 
@@ -59,7 +62,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 92.0, # 72/92.0%(2025.4.24)
         "note": "4例是由于车子自身转弯，而人未动，车子拍摄视角发生变化导致不是横穿场景。"
     },
-    "zebra_crossing_filter.zebra_crossing_scene": { # 斑马线场景
+    "zebra_crossing_filter.have_zebra_crossing": { # 斑马线场景
         "zh_name": "斑马线场景",
         "values": {
             "True": "斑马线场景",
@@ -69,7 +72,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 75.0, # 72~78.5%(2025.5.6)
         "note": "失败案例分析：斑马线误检,大模型的检测效果会明显改善。"
     },
-    "pedestrian_density_filter.is_dense_scenario": { # 行人密集场景
+    "pedestrian_density_filter.have_pedestrian_density": { # 行人密集场景
         "zh_name": "行人密集场景",
         "values": {
             "True": "行人密集",
@@ -79,17 +82,18 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 99.0, # 基本符合当前筛选规则要求(2025.5.6)
         "note": "（1）有效场景分布：主要集中在公交站台、斑马线等红绿灯（最多）、客运站/地铁站/火车站/机场等出口位置、城中村、学校门口、商场门口等人员聚集地方。\n（2）失败案例分析：拍摄区域较大，检测到的"
     },
-    
-    
+
+
     #####################第二批实现################################
     # CNN分类器，吴俊提供
-    "classify_scene_filter.continuous_conditions": { # 特殊场景
+    "scene_cls_filter.have_scene_cls": { # 特殊场景
         "zh_name": "CNN识别：连续场景",
         "values": {
-            "ramp": "匝道",
-            "tunnel": "隧道",
-            "station": "公交站",
-            "rightT": "右转专用道"
+            "have_ramp": "匝道",
+            "have_tunnel": "隧道",
+            "have_bus_station": "公交站",
+            "have_right_turn": "右转专用道",
+
         },
         "support_day": "2025.05.30",
         "accuracy": {
@@ -100,7 +104,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         },
         "note": ""
     },
-    "classify_scene_filter.day_night": { # 时段
+    "classify_scene_filter.day_night.video_period": { # 时段
         "zh_name": "CNN识别：时段",
         "values": {
             "night": "夜晚",
@@ -113,7 +117,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         },
         "note": ""
     },
-    "classify_scene_filter.street": { # 街道类型
+    "classify_scene_filter.have_scene_cls.video_location": { # 街道类型
         "zh_name": "CNN识别：道路类型",
         "values": {
             "city": "城市道路",
@@ -135,14 +139,14 @@ FILTER_NAMES_DOCS = OrderedDict({
         "note": ""
     },
 
-    "classify_scene_filter.weather_results": { # 天气
+    "classify_scene_filter.have_scene_cls": { # 天气
         "zh_name": "CNN识别：天气",
         "values": {
-            "fog": "大雾",
-            "rain": "下雨",
-            "strongL": "强光",
-            "wet": "湿地",
-            "snow": "雪地"
+            "have_foggy": "大雾",
+            "have_rainy": "下雨",
+            "have_strong_light": "强光",
+            "have_wet_road": "湿地",
+            "have_snowy": "雪地"
         },
         "support_day": "2025.05.30",
         "accuracy": {
@@ -154,8 +158,8 @@ FILTER_NAMES_DOCS = OrderedDict({
         },
         "note": ""
     },
-    
-    "turn_left_filter.have_car_turns_crossing": { # 对向车转弯/掉头
+
+    "coming_vehicle_turn_filter.have_coming_vehicle_turn": { # 对向车转弯/掉头
         "zh_name": "对向车转弯/掉头",
         "values": {
             "True": "对向车转弯/掉头",
@@ -165,9 +169,9 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 99.0, # 5/100%,
         "note": ""
     },
-    
+
     # VLM识别，QWenVL2.5
-    "vlm_scene_filter.construction_vehicle": { # 异形车.工程车辆
+    "vlm_scene_filter.have_scene_vlm.have_construction_vehicle": { # 异形车.工程车辆
         "zh_name": "VLM识别：异形车.工程车辆",
         "values": {
             "True": "有异形车.工程车辆",
@@ -177,7 +181,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 71.0, # 73/71%,
         "note": ""
     },
-    "vlm_scene_filter.toll_booth": { # 收费站
+    "vlm_scene_filter.have_scene_vlm.have_tollbooth": { # 收费站
         "zh_name": "VLM识别：收费站",
         "values": {
             "True": "收费站",
@@ -187,7 +191,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 10.0, # 3/10%,
         "note": ""
     },
-    "vlm_scene_filter.blurred_video": { # 镜头遮挡或模糊
+    "vlm_scene_filter.have_scene_vlm.have_video_anomaly": { # 镜头遮挡或模糊
         "zh_name": "VLM识别：画面异常",
         "values": {
             "True": "异常",
@@ -197,7 +201,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 99.0, # 5/100%
         "note": ""
     },
-    "vlm_scene_filter.tunnel": { # 隧道
+    "vlm_scene_filter.have_scene_vlm.have_tunnel": { # 隧道
         "zh_name": "VLM识别：隧道",
         "values": {
             "True": "隧道",
@@ -207,7 +211,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 6.0, # 7/6%
         "note": ""
     },
-    "vlm_scene_filter.overloaded_tricycle": { # 载货三轮车
+    "vlm_scene_filter.have_scene_vlm.have_overloaded_vehicle": { # 载货三轮车
         "zh_name": "VLM识别：载货三轮车",
         "values": {
             "True": "有载货三轮车",
@@ -217,7 +221,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 77.0, # 17/77%
         "note": ""
     },
-    "vlm_scene_filter.weather": { # 天气
+    "vlm_scene_filter.have_scene_vlm.video_weather": { # 天气
         "zh_name": "VLM识别：天气",
         "values": {
             "sunny": "晴天",
@@ -237,7 +241,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         },
         "note": ""
     },
-     "vlm_scene_filter.lighting": { # 光照
+     "vlm_scene_filter.have_scene_vlm.video_illumination": { # 光照
         "zh_name": "VLM识别：光照",
         "values": {
             "low light": "暗光",
@@ -253,8 +257,8 @@ FILTER_NAMES_DOCS = OrderedDict({
             "dazzling": 83.0, # 5/83%
         },
         "note": ""
-    },       
-    "vlm_scene_filter.street": { # 道路类型
+    },
+    "vlm_scene_filter.have_scene_vlm.video_location": { # 道路类型
         "zh_name": "VLM识别：道路类型",
         "values": {
             "city road": "城市道路",
@@ -274,7 +278,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         },
         "note": ""
     },
-    "vlm_scene_filter.time_of_day": { # 时段
+    "vlm_scene_filter.have_scene_vlm.video_period": { # 时段
         "zh_name": "VLM识别：时段",
         "values": {
             "night": "夜间",
@@ -293,7 +297,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         },
         "note": ""
     },
-    "vlm_scene_filter.bus_stop": { # 公交站台
+    "vlm_scene_filter.have_scene_vlm.have_bus_station": { # 公交站台
         "zh_name": "VLM识别：公交站",
         "values": {
             "True": "公交站",
@@ -303,9 +307,9 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": 50, # 56/50%
         "note": "失败案例分析： 广告牌，人员密集误检"
     },
-    
+
     #####################第三批实现################################
-    "vlm_scene_filter.construction_zone": { # 路边施工
+    "vlm_scene_filter.have_scene_vlm.have_construction_zone": { # 路边施工
         "zh_name": "VLM识别：施工区域",
         "values": {
             "True": "施工",
@@ -315,7 +319,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": -1, # 56/50%
         "note": ""
     },
-    "error_match_filter.have_error_match": { # 行人/车辆误检
+    "object_consistency_filter.have_object_consistency": { # 行人/车辆误检
         "zh_name": "行人/车辆误检",
         "values": {
             "True": "行人/车辆误检",
@@ -325,7 +329,7 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": -1.0, # 待统计
         "note": ""
     },
-    "abnormal_scene_filter.have_abnormal_scene": { # 画面异常
+    "occlusion_cls_filter.have_occlusion_cls": { # 画面异常
         "zh_name": "镜头遮挡",
         "values": {
             "True": "镜头遮挡",
@@ -344,32 +348,96 @@ FILTER_NAMES_DOCS = OrderedDict({
         "accuracy": -1.0, # 待统计
     },
 
-    
+
 })
 
+# FILTER_SELECT = {
+#     "vlm_scene_filter.toll_booth": "True",
+#     "vlm_scene_filter.tunnel": "True",
+#     # "vlm_scene_filter.bus_stop": "True",
+#     "vlm_scene_filter.construction_zone": "True",
+#     "vlm_scene_filter.overloaded_tricycle": "True",
+#     "vlm_scene_filter.construction_vehicle": "True",
+#     "vlm_scene_filter.blurred_video": "True",
+#
+#     "classify_scene_filter.continuous_conditions.ramp": "True",
+#     "classify_scene_filter.continuous_conditions.tunnel": "True",
+#     "classify_scene_filter.continuous_conditions.station": "True",
+#     "classify_scene_filter.continuous_conditions.rightT": "True",
+#     "classify_scene_filter.street": "country",
+#     "classify_scene_filter.weather_results.fog": "True",
+#     "classify_scene_filter.weather_results.rain": "True",
+#     "classify_scene_filter.weather_results.strongL": "True",
+#     "classify_scene_filter.weather_results.snow": "True",
+#
+#     "cutin_cutout_filter.have_cutin_cutout": "True",
+#     "abnormal_scene_filter.have_abnormal_scene": "True",
+# }
 FILTER_SELECT = {
-    "vlm_scene_filter.toll_booth": "True",
-    "vlm_scene_filter.tunnel": "True",
-    # "vlm_scene_filter.bus_stop": "True",
-    "vlm_scene_filter.construction_zone": "True",
-    "vlm_scene_filter.overloaded_tricycle": "True",
-    "vlm_scene_filter.construction_vehicle": "True",
-    "vlm_scene_filter.blurred_video": "True",
-    
-    "classify_scene_filter.continuous_conditions.ramp": "True",
-    "classify_scene_filter.continuous_conditions.tunnel": "True",
-    "classify_scene_filter.continuous_conditions.station": "True",
-    "classify_scene_filter.continuous_conditions.rightT": "True",
-    "classify_scene_filter.street": "country",
-    "classify_scene_filter.weather_results.fog": "True",
-    "classify_scene_filter.weather_results.rain": "True",
-    "classify_scene_filter.weather_results.strongL": "True",
-    "classify_scene_filter.weather_results.snow": "True",
-    
-    "cutin_cutout_filter.have_cutin_cutout": "True",
-    "abnormal_scene_filter.have_abnormal_scene": "True",
-}
+    # ------------------------------ 第一批实现 ------------------------------
+    # 行人/骑行者横穿
+    "pedestrian_crossing_filter.have_pedestrian_crossing": "True",
+    # 斑马线场景
+    "zebra_crossing_filter.have_zebra_crossing": "True",
+    # 行人密集场景
+    "pedestrian_density_filter.have_pedestrian_density": "True",
 
+    # ------------------------------ 第二批实现 ------------------------------
+    # CNN分类器：特殊场景
+    "scene_cls_filter.have_scene_cls.have_ramp": "True",
+    "scene_cls_filter.have_scene_cls.have_tunnel": "True",
+    "scene_cls_filter.have_scene_cls.have_bus_station": "True",
+    "scene_cls_filter.have_scene_cls.have_right_turn": "True",
+    # CNN分类器：时段
+    "scene_cls_filter.have_scene_cls.video_period": ["day", "night"],
+    # CNN分类器：道路类型
+    "scene_cls_filter.have_scene_cls.video_location": ['city', 'highway', 'parking', 'gas', 'country', 'underground_parking'],
+    # CNN分类器：天气
+    "scene_cls_filter.have_scene_cls.have_foggy": "True",
+    "scene_cls_filter.have_scene_cls.have_rainy": "True",
+    "scene_cls_filter.have_scene_cls.have_strong_light": "True",
+    "scene_cls_filter.have_scene_cls.have_snowy": "True",
+    # 对向车转弯/掉头
+    "coming_vehicle_turn_filter.have_coming_vehicle_turn": "True",
+
+    # VLM识别：工程车辆
+    "scene_vlm_filter.have_scene_vlm.have_construction_vehicle": "True",
+    # VLM识别：收费站
+    "scene_vlm_filter.have_scene_vlm.have_tollbooth": "True",
+    # VLM识别：画面异常
+    "scene_vlm_filter.have_scene_vlm.have_video_anomaly": "True",
+    # VLM识别：隧道
+    "scene_vlm_filter.have_scene_vlm.have_tunnel": "True",
+    # VLM识别：载货三轮车
+    "scene_vlm_filter.have_scene_vlm.have_overloaded_vehicle": "True",
+    # VLM识别：天气
+    "scene_vlm_filter.have_scene_vlm.video_weather": ["sunny", "cloudy", "rainy", "snowy", "foggy"],
+    # VLM识别：光照
+    "scene_vlm_filter.have_scene_vlm.video_illumination": ["dazzling", "low_light", "street_lighting", "normal_light"],
+    # VLM识别：道路类型
+    "scene_vlm_filter.have_scene_vlm.video_location": ["city", "highway", "country"],
+    # VLM识别：时段
+    "scene_vlm_filter.have_scene_vlm.video_period": ["dawn", "noon", "dusk", "night"],
+    # VLM识别：公交站
+    "scene_vlm_filter.have_scene_vlm.have_bus_station": "True",
+
+    # ------------------------------ 第三批实现 ------------------------------
+    # VLM识别：施工区域
+    "scene_vlm_filter.have_scene_vlm.have_construction_zone": "True",
+
+    # cut-in/cut-out
+    "cutin_cutout_filter.have_cutin_cutout": "True",
+
+    # ------------------------------ 其他字段 ------------------------------
+    # 骑行者横穿
+    "cyclist_crossing_filter.have_cyclist_crossing": "True",
+    # 遮挡检测
+    "occlusion_cls_filter.have_occlusion_cls": "True",
+    # CIPV一致性
+    "cipv_consistency_filter.have_cipv_consistency": "True",
+    # 目标一致性
+    "object_consistency_filter.have_object_consistency": "True"
+}
 
 
 # Step 1: 获取所有 json 路径
@@ -535,15 +603,23 @@ def select_and_copy_videos_by_filter(dst_dir, related_exts = [".mp4", ".parsed.j
                     # 处理 like：classify_scene_filter.continuous_conditions.tunnel
                     last_key = parts[-1]
                     final_val = val.get(last_key, "False")
-                    if str(final_val) != status:
-                        satisfied = False
+                    if isinstance(status, list):
+                        if final_val not in status:
+                            satisfied = False
+                    else:
+                        if str(final_val) != status:
+                            satisfied = False
                 else:
-                    if str(val) != status:
-                        satisfied = False
+                    if isinstance(status, list):
+                        if val not in status:
+                            satisfied = False
+                    else:
+                        if str(val) != status:
+                            satisfied = False
             except Exception as e:
                 logger.warning(f"字段解析失败: {key} @ {path} -> {e}")
                 satisfied = False
-        
+
             if satisfied:
                 prefix = str(Path(path).with_suffix("")).replace(".filters", "")
                 matched_prefixes[key].append(prefix)
@@ -556,21 +632,63 @@ def select_and_copy_videos_by_filter(dst_dir, related_exts = [".mp4", ".parsed.j
     # related_exts = [".mp4", ".parsed.json", ".raw.json", ".filters.json"]
     # related_exts = [".mp4"]
     if is_copy:
-        for key, prefixs in matched_prefixes.items():
-            dst_path_root = os.path.join(dst_dir, f"{key}_{len(prefixs)}")
-            os.makedirs(dst_path_root, exist_ok=True)
-            for prefix in tqdm(prefixs, desc="copy files..."):
-                for ext in related_exts:
-                    src_path = prefix + ext
-                    if os.path.exists(src_path):
-                        dst_path = os.path.join(dst_path_root, os.path.basename(src_path))
-                        shutil.copy2(src_path, dst_path)
+        for key, prefixes in matched_prefixes.items():
+            # 创建字段级别的文件夹
+            field_name = key.replace(".", "_")
+            field_dir = os.path.join(dst_dir, field_name)
+            os.makedirs(field_dir, exist_ok=True)
 
-            print(f"✅ 已完成拷贝，输出目录: {dst_path_root}")
+            # 记录每个文件的值（用于后续分类）
+            file_to_value = {}
+
+            for path in tqdm(prefixes, desc=f"解析 {key} 值"):
+                data = load_json_cached(path + ".filters.json")
+                val = data
+                try:
+                    for p in key.split("."):
+                        val = val[p]
+                    if isinstance(val, dict):
+                        last_key = key.split(".")[-1]
+                        final_val = val.get(last_key, "Unknown")
+                    else:
+                        final_val = val
+                    file_to_value[path] = str(final_val)
+                except Exception as e:
+                    logger.warning(f"字段值提取失败: {key} @ {path} -> {e}")
+                    file_to_value[path] = "Unknown"
+
+            # 按具体值分类并拷贝
+            grouped_prefixes = defaultdict(list)
+            for prefix in prefixes:
+                value = file_to_value.get(prefix, "Unknown")
+                grouped_prefixes[value].append(prefix)
+
+            for value, prefix_list in grouped_prefixes.items():
+                # 创建子文件夹：如 video_location.country
+                sub_dir = os.path.join(field_dir, f"{field_name}.{value}")
+                os.makedirs(sub_dir, exist_ok=True)
+
+                # 拷贝文件
+                for prefix in tqdm(prefix_list, desc=f"复制 {value} 类文件"):
+                    for ext in related_exts:
+                        src_path = prefix + ext
+                        if os.path.exists(src_path):
+                            dst_path = os.path.join(sub_dir, os.path.basename(src_path))
+                            shutil.copy2(src_path, dst_path)
+
+                print(f"✅ 已完成拷贝，输出目录: {sub_dir}")
+
+            # dst_path_root = os.path.join(dst_dir, f"{key}_{len(prefixs)}")
+            # os.makedirs(dst_path_root, exist_ok=True)
+            # for prefix in tqdm(prefixs, desc="copy files..."):
+            #     for ext in related_exts:
+            #         src_path = prefix + ext
+            #         if os.path.exists(src_path):
+            #             dst_path = os.path.join(dst_path_root, os.path.basename(src_path))
+            #             shutil.copy2(src_path, dst_path)
+            #
+            # print(f"✅ 已完成拷贝，输出目录: {dst_path_root}")
     return matched_prefixes
-
-
-
 
 
 # 打印结果
@@ -579,7 +697,7 @@ def select_and_copy_videos_by_filter(dst_dir, related_exts = [".mp4", ".parsed.j
 md_lines = generate_scene_markdown_summary(scene_counter, total, FILTER_NAMES_DOCS)
 print(md_lines)
 select_and_copy_videos_by_filter(
-    dst_dir="/qsjiang/dataclosing/aeb_dataclosing/thirdparty/dl_manager/matched_videos",
+    dst_dir="/defaultShare/data_closing/scenes/AITestPlatformData/ADAS/shenzheng_20250323-20250324_filters",
     related_exts = [".mp4", ".filters.json"],
     is_copy = True
 )

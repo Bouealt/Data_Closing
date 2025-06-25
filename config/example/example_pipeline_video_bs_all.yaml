@@ -23,7 +23,7 @@ runner:
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250409-20250410
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250417-20250418
 
-  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0619"  # 输出目录
+  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0624"  # 输出目录
   intermediate_dir: &tmp_root "/liuzhuo/reps/data/video"     # 中间缓存路径
   enable_deduplicate: true               # 是否去重处理（避免重复片段）
   enable_validate: true                  # 是否启用输入合法性校验
@@ -177,20 +177,20 @@ runner:
       checkpoint_path: "adas_lane_todo"
 
     # Not recommended
-    - __type__: "LaneEnsembleExtractor"
-      config_path: /defaultShare/data_closing/models/lane/model_best.pth.tar
-      vp_model_path: /defaultShare/data_closing/models/lane/exp0219-2_9.pth
-      test_dir: *tmp_root
-      cut_height: 128
-      task: lane_det_2d
-      visualize: false
-      device: "cuda:0"
-      distributed: false
-      version: "lane_ensemble_vx.x.x"
-      task_id: aeb
-      gpu_ids: "0"
-      extractor_key: lane_ensemble_extractor
-      seed: 42
+#    - __type__: "LaneEnsembleExtractor"
+#      config_path: /defaultShare/data_closing/models/lane/model_best.pth.tar
+#      vp_model_path: /defaultShare/data_closing/models/lane/exp0219-2_9.pth
+#      test_dir: *tmp_root
+#      cut_height: 128
+#      task: lane_det_2d
+#      visualize: false
+#      device: "cuda:0"
+#      distributed: false
+#      version: "lane_ensemble_vx.x.x"
+#      task_id: aeb
+#      gpu_ids: "0"
+#      extractor_key: lane_ensemble_extractor
+#      seed: 42
 
   filters: # filter如果依赖extractors的结果需要先用extractors处理获取感知信息,才能执行filter
     - __type__: "PedestrianCrossingFilter"
