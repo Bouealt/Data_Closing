@@ -175,6 +175,7 @@ class VerticalPipeline:
             if "filter_results" not in loader_result:
                 loader_result["filter_results"] = {}
             loader_result["filter_results"].update(**filter_results)
+            all_filters_result.append(loader_result)
         self._saver.save(all_filters_result)
         return True, file, ""
 
