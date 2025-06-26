@@ -81,13 +81,12 @@ class OcclusionClsExtractor(ABCExtractor):
             Dict: Dictionary with extractor key and list of frame-wise classification results.
                   Format: {extractor_key: List[Dict]}
         """
-        video_path = data["metainfo"]["video_file"]
-        results = self._inference_video(video_path)
+        results = self._inference_video(data)
         return {
             utils.camel_to_snake(self.__class__.__name__): results
         }
 
-    def _inference_video(self, video_path: str) -> List[Dict[str, Any]]:
+    def _inference_video(self, data: str) -> List[Dict[str, Any]]:
         """
         Performs frame-wise occlusion classification on a video file.
 
@@ -104,7 +103,28 @@ class OcclusionClsExtractor(ABCExtractor):
                 - frame_id (int): Frame index.
                 - version (str): Model version string.
         """
-        frame_id = 0
+        video_path = data["metainfo"]["video_file"]
+
+        expected_indices = sorted(self.extract_frame_indices(data))
+        if not expected_indices:
+            logger.error(f"[{self.extractor_key}] Failed to parse expected_indices")
+            return {self.extractor_key: []}
+
+        cap = cv2.VideoCapture(video_path)
+        if not cap.isOpened():
+            logger.error(f"[{self.extractor_key}] Failed to open video file: {video_path}")
+            return {self.extractor_key: []}
+
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        if expected_indices[-1] >= total_frames:
+            logger.error(
+                f"[{self.extractor_key}] Frame index exceeds total frame count: "
+                f"{expected_indices[-1]} vs {total_frames}"
+            )
+            return {self.extractor_key: []}
+
+        idx = 0
+        ptr = 0
         results = []
 
         cap = cv2.VideoCapture(video_path)
@@ -113,31 +133,38 @@ class OcclusionClsExtractor(ABCExtractor):
             return results
 
         with torch.no_grad():
-            while cap.isOpened():
-                ret, frame = cap.read()
-                if not ret:
-                    break
+            with utils.nesting_tqdm(
+                    desc=f"[{self.__class__.__name__}] Processing frames",
+                    total=total_frames
+            ) as pbar:
+                while cap.grab():
+                    if ptr >= len(expected_indices):
+                        break
+                    if idx == expected_indices[ptr]:
+                        ret, frame = cap.retrieve()
+                        if ret:
 
-                resized = self._resize({'img': frame})['img']
-                tensor = self.transform_to_net(resized).unsqueeze(0).to(self.device)
+                            resized = self._resize({'img': frame})['img']
+                            tensor = self.transform_to_net(resized).unsqueeze(0).to(self.device)
 
-                pred_scores = self._model(tensor)
-                pred_scores = F.softmax(pred_scores, dim=1).cpu().numpy()[0]
-                
-                pred_score = round(float(np.max(pred_scores)), 3)
-                pred_label = int(np.argmax(pred_scores))
-                # just one branch
-                results.append({
-                    'pred_scores': [round(float(item), 3) for item in pred_scores],
-                    'pred_label': pred_label,
-                    'pred_score': pred_score,
-                    'pred_class': self._output_names[pred_label],
-                    
-                    'output_names': self._output_names,
-                    'frame_id': frame_id,
-                    'version': self.version,
-                })
-                frame_id += 1
+                            pred_scores = self._model(tensor)
+                            pred_scores = F.softmax(pred_scores, dim=1).cpu().numpy()[0]
 
+                            pred_score = round(float(np.max(pred_scores)), 3)
+                            pred_label = int(np.argmax(pred_scores))
+                            # just one branch
+                            results.append({
+                                'pred_scores': [round(float(item), 3) for item in pred_scores],
+                                'pred_label': pred_label,
+                                'pred_score': pred_score,
+                                'pred_class': self._output_names[pred_label],
+
+                                'output_names': self._output_names,
+                                'frame_id': idx,
+                                'version': self.version,
+                            })
+                            ptr += 1
+                    pbar.update(1)
+                    idx += 1
         cap.release()
         return results
