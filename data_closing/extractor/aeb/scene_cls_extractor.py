@@ -135,10 +135,10 @@ class SceneClsExtractor(ABCExtractor):
                         pred_street_small = [round(float(pred_score), 3) for pred_score in pred_street_small[0]]
                         results.append({
                             "pred_scores": [pred_scene_small, pred_street_small],
-                            'pred_label': ["street", "scene"],
+                            'pred_label': ["scene", "street"],
                             'pred_score': [-1, -1],
                             'pred_class': ["", ""],
-                            'output_names': [self.street_names, self.scene_names],
+                            'output_names': [self.scene_names, self.street_names],
 
                             "frame_id": idx,
                             "version": self.version,
