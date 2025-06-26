@@ -119,8 +119,7 @@ class GdinoDetExtractor(ABCExtractor):
             KeyError: If video file cannot be found in the input data.
             ValueError: If expected frame indices are out of video frame bounds.
         """
-        print(data)
-        print('######################')
+
         metainfo = data["metainfo"]
         video_file = metainfo["video_file"]
 
