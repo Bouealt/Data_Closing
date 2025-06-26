@@ -1,0 +1,47 @@
+# 处理数据对象: 带帧头文件推理,对应main.py
+# python main.py --config config/example/example_pipeline_video_bs_input.yaml
+# raw：原始视频流（无帧头、无封装）
+# es（Elementary Stream）：只包含视频码流 + 帧头（如 H.264/H.265 编码帧头），但无容器封装，是 raw 更进一步的编码格式
+# bs（Bitstream）：表示“比特流”，包括编码后的帧及其头信息，常用于指 H.264/H.265 编码后的视频流
+
+# runner 备注
+# (1) loader(SimplePipelineLoader)一次解码后，extractor和filter可以多次run,结果通过update和追加方式更新。
+# (2) loader(RawPipelineLoader)必须依赖经过SimplePipelineLoader得到的xxx.mp4（原始视频raw流）、xxx.raw.json（原始帧头信息）、xxx.parsed.json（筛选帧头信息）
+
+# Example说明：多次执行extractor和filter，结果追加如更新PedestrianCrossingFilter结果
+
+runner:
+  __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
+  workers: 1                              # 并发 worker 数量，控制同时处理的任务数
+  extensions: [".mp4"]
+
+  directory:                              # 输入数据路径（可添加多个目录）
+    - /defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test
+  
+  output_directory: &output_directory "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test_new"  # 输出目录
+  intermediate_dir: &tmp_root "/defaultShare/data_closing/temp/shenzheng_20250223-20250224_test"     # 中间缓存路径
+  enable_deduplicate: true                # 是否去重处理（避免重复片段）
+  enable_validate: true                   # 是否启用输入合法性校验
+  resume: true                            # 若输出已存在，是否跳过（恢复模式）
+
+  loader:
+    __type__: "RawPipelineLoader"         # 管道加载器（逐视频加载）
+
+  # NOTE: 没有extractor,用来多次跑filter结果
+
+  filters: # filter如果依赖extractors的结果需要先用extractors处理获取感知信息,才能执行filter
+    - __type__: "PedestrianCrossingFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      iou_threshold: 0.3
+      max_age: 10
+      n_init: 3
+      target_classes:
+        - person
+        # - pedestrian
+      filter_key: "have_pedestrian_crossing"
+
+  saver:
+    __type__: "SimpleSaver"            # 简单保存器，将符合条件片段保存至目录
+    overwrite: true
+    directory: *output_directory       # 引用统一输出路径
