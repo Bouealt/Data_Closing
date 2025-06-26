@@ -116,6 +116,7 @@ class SceneClsExtractor(ABCExtractor):
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         if expected_indices[-1] >= total_frames:
             logger.error(f"[{self.extractor_key}] Frame index exceeds total frame count")
+            cap.release()
             return {utils.camel_to_snake(self.__class__.__name__): []}
 
         idx = 0

@@ -139,6 +139,7 @@ class GdinoDetExtractor(ABCExtractor):
             logger.error(
                 f"[{self.extractor_key}] max frame index from raw json file exceeds total frame count in video."
             )
+            cap.release()
             return {self.extractor_key: []}
         
         idx = 0

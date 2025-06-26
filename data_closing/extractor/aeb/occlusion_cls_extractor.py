@@ -113,6 +113,7 @@ class OcclusionClsExtractor(ABCExtractor):
         cap = cv2.VideoCapture(video_path)
         if not cap.isOpened():
             logger.error(f"[{self.extractor_key}] Failed to open video file: {video_path}")
+            cap.release()
             return {self.extractor_key: []}
 
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
