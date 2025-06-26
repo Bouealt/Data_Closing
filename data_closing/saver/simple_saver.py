@@ -90,7 +90,7 @@ class SimpleSaver(ABCSaver):
             parsed_headers = {
                 k: video_result[k] for k in REQUEST_SAVE_HEADER_KEYS if k in video_result
             }
-            filter_results = video_result["filter_results"]
+            filter_results = video_result.get("filter_results", {})
             mp4_path = meta_info["video_file"]
             # raw_json_path = meta_info["json_file"]
 

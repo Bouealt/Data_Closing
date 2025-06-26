@@ -87,7 +87,6 @@ class PipelineRunner(SimpleRunner):
             self._loader = build_from_cfg(self._config, LOADER)
 
 
-@RUNNER.register_module()
 class VerticalPipeline:
     def __init__(self, idx, cfg_dict) -> None:
         logger.info(f"initializing VerticalPipeline[{idx}]")
@@ -132,7 +131,6 @@ class VerticalPipeline:
 
     def __call__(self, file, *args: Any, **kwds: Any) -> Any:
         assert self._loader
-        assert self._filters
         assert self._saver
 
         results = self._loader.load(file)

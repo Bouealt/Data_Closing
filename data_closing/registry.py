@@ -6,6 +6,8 @@ RUNNER = Registry("runner")
 EXTRACTOR = Registry("extractor")
 LOADER = Registry("loader")
 FILTER = Registry("filter")
+EVALUATOR = Registry("evaluator")
+ACCUMULATOR = Registry("accumulator")
 SAVER = Registry("saver")
 
 
