@@ -5,12 +5,12 @@
 # bs（Bitstream）：表示“比特流”，包括编码后的帧及其头信息，常用于指 H.264/H.265 编码后的视频流
 
 runner:
-  __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
-  workers: 1                              # 并发 worker 数量，控制同时处理的任务数
+  __type__: "PipelineRunner" # 数据闭环执行流程，逐视频执行
+  workers: 1 # 并发 worker 数量，控制同时处理的任务数
   # extensions: [".h264", ".h265", ".264", ".265", ".mp4"]
   extensions: [".h264", ".h265", ".264", ".265"]
 
-  directory:                              # 输入数据路径（可添加多个目录）
+  directory: # 输入数据路径（可添加多个目录）
     - /liuzhuo/reps/data/test_264
     # - /qsjiang/dataclosing/temp/one_samples
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
@@ -23,27 +23,29 @@ runner:
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250409-20250410
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250417-20250418
 
-  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0624"  # 输出目录
-  intermediate_dir: &tmp_root "/liuzhuo/reps/data/video"     # 中间缓存路径
-  enable_deduplicate: true               # 是否去重处理（避免重复片段）
-  enable_validate: true                  # 是否启用输入合法性校验
-  resume: true                           # 若输出已存在，是否跳过（恢复模式）
+
+  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0619" # 输出目录
+  intermediate_dir: &tmp_root "/liuzhuo/reps/data/video" # 中间缓存路径
+  enable_deduplicate: true # 是否去重处理（避免重复片段）
+  enable_validate: true # 是否启用输入合法性校验
+  resume: true # 若输出已存在，是否跳过（恢复模式）
+
 
   loader:
-    __type__: "SimplePipelineLoader"     # 管道加载器（逐视频加载）
+    __type__: "SimplePipelineLoader" # 管道加载器（逐视频加载）
     intermediate_dir: *tmp_root
 
     decoder:
-      __type__: "ExtractToolWrapper"     # 解压+解码工具封装类
-      needMp4: true                      # 是否需要提取 mp4 文件
-      needCan: true                      # 是否需要提取 CAN 总线文件
-      needAll: true                      # 是否提取所有类型（覆盖具体字段）
-      aseKey: "CUSTOMER_04.1347"         # 数据加密密钥,如不同的AEB密钥不同
-      tmp_root: *tmp_root                # 引用中间目录路径
+      __type__: "ExtractToolWrapper" # 解压+解码工具封装类
+      needMp4: true # 是否需要提取 mp4 文件
+      needCan: true # 是否需要提取 CAN 总线文件
+      needAll: true # 是否提取所有类型（覆盖具体字段）
+      aseKey: "CUSTOMER_04.1347" # 数据加密密钥,如不同的AEB密钥不同
+      tmp_root: *tmp_root # 引用中间目录路径
 
     header_parsers:
-      - __type__: "AebHeaderParser"      # 解析 AEB 数据头部信息
-      - __type__: "DetHeaderParser"      # 解析检测结果（如检测框、属性）
+      - __type__: "AebHeaderParser" # 解析 AEB 数据头部信息
+      - __type__: "DetHeaderParser" # 解析检测结果（如检测框、属性）
 
         classes:
           - cls_idx: 0
@@ -142,12 +144,12 @@ runner:
     - __type__: "QwenVlmExtractor"
       text:
         [
-        "Please determine if there is a roadside construction zone in the video that meets all the following criteria: With construction vehicles and fencing under construction and visible signage explicitly indicating construction (e.g., 'Road Work Ahead' warning signs);  Options: [True Roadside Construction Zone, False].",
-        "I have three questions below, please just pick the answer in brackets after each question to output, 1. Are Expressway toll station with manual toll windows featured in the video ( True, Flase)? 2. Is there a Expressway  tunnel in the video (True, Flase)? 3.Is there a bus stop sign on the side of the road in the video (True, Flase)?",
-        "Are there construction/engineering vehicles on the road? (Criteria: Concrete mixer, excavator, crane, road roller; exclude yellow non-construction vehicles). Options: [True Construction Vehicle, False].",
-        "Please determine if there is an loaded cargo tricycle in the video that meets all the following criteria : Vehicle Type : Must be a three-wheeled vehicle (not electric scooters/mopeds), Exclusion Criteria : Exclude electric scooters/mopeds with standard cargo baskets/bags (not modified for freight)；Exclude temporary parked vehicles with unloaded cargo nearby. Options: [True Overloaded Cargo Tricycle, False].",
-        "I have five questions below, please just pick the answer in brackets after each question to output, 1. What is the weather like in the video (sunny, cloudy, rainy, snowy, foggy)? 2. What are the lighting conditions (dazzling, low light, street lighting, normal light)? 3. What are the road conditions (dry road, wet road, snow paved road)? 4. What are the road types (city road, highway, country road)? 5. What is the approximate time of day in the video (dawn, noon, dusk, night)?",
-        "Is there object occlusion in the video content? (Criteria: Blurred video content). Options: [True, False]"
+          "Please determine if there is a roadside construction zone in the video that meets all the following criteria: With construction vehicles and fencing under construction and visible signage explicitly indicating construction (e.g., 'Road Work Ahead' warning signs);  Options: [True Roadside Construction Zone, False].",
+          "I have three questions below, please just pick the answer in brackets after each question to output, 1. Are Expressway toll station with manual toll windows featured in the video ( True, Flase)? 2. Is there a Expressway  tunnel in the video (True, Flase)? 3.Is there a bus stop sign on the side of the road in the video (True, Flase)?",
+          "Are there construction/engineering vehicles on the road? (Criteria: Concrete mixer, excavator, crane, road roller; exclude yellow non-construction vehicles). Options: [True Construction Vehicle, False].",
+          "Please determine if there is an loaded cargo tricycle in the video that meets all the following criteria : Vehicle Type : Must be a three-wheeled vehicle (not electric scooters/mopeds), Exclusion Criteria : Exclude electric scooters/mopeds with standard cargo baskets/bags (not modified for freight)；Exclude temporary parked vehicles with unloaded cargo nearby. Options: [True Overloaded Cargo Tricycle, False].",
+          "I have five questions below, please just pick the answer in brackets after each question to output, 1. What is the weather like in the video (sunny, cloudy, rainy, snowy, foggy)? 2. What are the lighting conditions (dazzling, low light, street lighting, normal light)? 3. What are the road conditions (dry road, wet road, snow paved road)? 4. What are the road types (city road, highway, country road)? 5. What is the approximate time of day in the video (dawn, noon, dusk, night)?",
+          "Is there object occlusion in the video content? (Criteria: Blurred video content). Options: [True, False]",
         ]
       task_id: aeb
       extractor_key: qwen_vlm_extractor
@@ -365,6 +367,10 @@ runner:
       min_frames: 5
 
   saver:
-    __type__: "SimpleSaver"            # 简单保存器，将符合条件片段保存至目录
+    __type__: "SimpleSaver" # 简单保存器，将符合条件片段保存至目录
     overwrite: true
-    directory: *output_directory       # 引用统一输出路径
+    directory: *output_directory # 引用统一输出路径
+    update_video: true # 是否保存/移动 mp4 文件
+    update_raw_json: true # 是否保存 raw 帧头文件
+    update_parsed_json: true # 是否保存解析后的 json 文件（包含感知增强）
+    update_filter_json: true # 是否保存问题回归的结果
