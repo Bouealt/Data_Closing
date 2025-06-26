@@ -100,33 +100,53 @@ class SceneClsExtractor(ABCExtractor):
                       ]
                   }
         """
-        video_path = data["metainfo"]["video_file"]
-        vc = cv2.VideoCapture(video_path)
-        frames_count = vc.get(cv2.CAP_PROP_FRAME_COUNT)
-        video_frame_res_lst = []
-        results = []
-        for i in tqdm.tqdm(range(int(frames_count))):
-            try:
-                ret, frame = vc.read()
-            except:
-                continue
-            if not ret:
-                continue
 
-            pred_scene_small, pred_street_small = self._infer_model(self.small_model, frame, self.small_insize_w, self.small_insize_h)
-            pred_scene_small = [round(float(pred_score), 3) for pred_score in pred_scene_small[0]]
-            pred_street_small = [round(float(pred_score), 3) for pred_score in pred_street_small[0]]
-            results.append({
-                "pred_scores": [pred_scene_small, pred_street_small],
-                'pred_label': ["street", "scene"],
-                'pred_score': [-1, -1],
-                'pred_class': ["", ""],
-                'output_names': [self.street_names, self.scene_names],
-                
-                "frame_id": i, 
-                "version": self.version,
-            })
-        vc.release()
+        video_path = data["metainfo"]["video_file"]
+
+        expected_indices = sorted(self.extract_frame_indices(data))
+        if not expected_indices:
+            logger.error(f"[{self.extractor_key}] Failed to parse expected_indices")
+            return {utils.camel_to_snake(self.__class__.__name__): []}
+
+        cap = cv2.VideoCapture(video_path)
+        if not cap.isOpened():
+            logger.error(f"[{self.extractor_key}] Failed to open video file: {video_path}")
+            return {utils.camel_to_snake(self.__class__.__name__): []}
+
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        if expected_indices[-1] >= total_frames:
+            logger.error(f"[{self.extractor_key}] Frame index exceeds total frame count")
+            cap.release()
+            return {utils.camel_to_snake(self.__class__.__name__): []}
+
+        idx = 0
+        ptr = 0
+
+        results = []
+        with utils.nesting_tqdm(desc=f"[{self.__class__.__name__}] Processing frames", total=total_frames) as pbar:
+            while cap.grab():
+                if ptr >= len(expected_indices):
+                    break
+                if idx == expected_indices[ptr]:
+                    ret, frame = cap.read()
+                    if ret:
+                        pred_scene_small, pred_street_small = self._infer_model(self.small_model, frame, self.small_insize_w, self.small_insize_h)
+                        pred_scene_small = [round(float(pred_score), 3) for pred_score in pred_scene_small[0]]
+                        pred_street_small = [round(float(pred_score), 3) for pred_score in pred_street_small[0]]
+                        results.append({
+                            "pred_scores": [pred_scene_small, pred_street_small],
+                            'pred_label': ["scene", "street"],
+                            'pred_score': [-1, -1],
+                            'pred_class': ["", ""],
+                            'output_names': [self.scene_names, self.street_names],
+
+                            "frame_id": idx,
+                            "version": self.version,
+                        })
+                        ptr += 1
+                pbar.update(1)
+                idx += 1
+        cap.release()
         return {
             utils.camel_to_snake(self.__class__.__name__): results
         }

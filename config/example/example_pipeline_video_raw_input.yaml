@@ -5,21 +5,22 @@
 # bs（Bitstream）：表示“比特流”，包括编码后的帧及其头信息，常用于指 H.264/H.265 编码后的视频流
 
 runner:
-  __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
-  workers: 2                              # 并发 worker 数量，控制同时处理的任务数
+  __type__: "ResumeableRunner"              # 数据闭环执行流程，逐视频执行
+  workers: 1                              # 并发 worker 数量，控制同时处理的任务数
   extensions: [".mp4"]
 
   directory:                              # 输入数据路径（可添加多个目录）
-    - /qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_output
+    - /liuzhuo/reps/data/test_vlm_0624
+#    - /qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_output
   
-  output_directory: &output_directory "/qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_output_raw"  # 输出目录
-  intermediate_dir: &tmp_root "/qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_tmp"     # 中间缓存路径
+  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0625"  # 输出目录
+  intermediate_dir: &tmp_root "/liuzhuo/reps/data/test_vlm_0624"     # 中间缓存路径
   enable_deduplicate: true                # 是否去重处理（避免重复片段）
   enable_validate: true                   # 是否启用输入合法性校验
-  resume: true                            # 若输出已存在，是否跳过（恢复模式）
+#  resume: true                            # 若输出已存在，是否跳过（恢复模式）
 
   loader:
-    __type__: "RawPipelineLoader"         # 管道加载器（逐视频加载）
+    __type__: "FlexibleVideoLoader"         # 管道加载器（逐视频加载）
   extractors:
     - __type__: "GdinoDetExtractor"
       config_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_or_finetune_1.7w_aebs.py
@@ -148,7 +149,7 @@ runner:
       filter_key: "have_occlusion_cls"
       min_frames: 20
       occ_threshold: 0.7
-  
+
     - __type__: "SceneClsFilter"
       task_id: aeb
       model_source: "scene_cls_extractor"

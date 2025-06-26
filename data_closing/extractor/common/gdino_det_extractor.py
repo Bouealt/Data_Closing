@@ -119,6 +119,7 @@ class GdinoDetExtractor(ABCExtractor):
             KeyError: If video file cannot be found in the input data.
             ValueError: If expected frame indices are out of video frame bounds.
         """
+
         metainfo = data["metainfo"]
         video_file = metainfo["video_file"]
 
@@ -137,6 +138,7 @@ class GdinoDetExtractor(ABCExtractor):
             logger.error(
                 f"[{self.extractor_key}] max frame index from raw json file exceeds total frame count in video."
             )
+            cap.release()
             return {self.extractor_key: []}
         
         idx = 0
