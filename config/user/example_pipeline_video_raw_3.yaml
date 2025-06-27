@@ -1,0 +1,243 @@
+# 处理数据对象: 带帧头文件推理,对应main.py
+# python main.py --config config/example/example_pipeline_video_bs_input.yaml
+# raw：原始视频流（无帧头、无封装）
+# es（Elementary Stream）：只包含视频码流 + 帧头（如 H.264/H.265 编码帧头），但无容器封装，是 raw 更进一步的编码格式
+# bs（Bitstream）：表示“比特流”，包括编码后的帧及其头信息，常用于指 H.264/H.265 编码后的视频流
+
+# runner 备注
+# (1) loader(SimplePipelineLoader)一次解码后，extractor和filter可以多次run,结果通过update和追加方式更新。
+# (2) loader(RawPipelineLoader)必须依赖经过SimplePipelineLoader得到的xxx.mp4（原始视频raw流）、xxx.raw.json（原始帧头信息）、xxx.parsed.json（筛选帧头信息）
+
+# Example说明：多次执行extractor和filter，结果追加如更新SceneClsExtractor和OcclusionClsExtractor结果
+
+runner:
+  __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
+  workers: 1                              # 并发 worker 数量，控制同时处理的任务数
+  extensions: [".mp4"]
+
+  directory:                              # 输入数据路径（可添加多个目录）
+    - /defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test
+  
+  output_directory: &output_directory "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test_new"  # 输出目录
+  intermediate_dir: &tmp_root "/defaultShare/data_closing/temp/shenzheng_20250223-20250224_test"     # 中间缓存路径
+  enable_deduplicate: true                # 是否去重处理（避免重复片段）
+  enable_validate: true                   # 是否启用输入合法性校验
+  resume: true                            # 若输出已存在，是否跳过（恢复模式）
+
+  loader:
+    __type__: "RawPipelineLoader"         # 管道加载器（逐视频加载）
+  extractors:
+    - __type__: "SceneClsExtractor"
+      task_id: aeb
+      extractor_key: scene_cls_extractor
+      device: "cuda:0"
+      version: "adas_scene_v1.0_classify_v1.0"
+      checkpoint_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_classify_v1.0.pth"
+
+    - __type__: "OcclusionClsExtractor"
+      task_id: aeb
+      extractor_key: occlusion_cls_extractor
+      device: "cuda:0"
+      version: "adas_scene_v1.0_occcls_v1.0"
+      checkpoint_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_occcls_v1.0.pth"
+
+    # #TODO: Not impl
+    # - __type__: "LaneSegExtractor"
+    #   task_id: aeb
+    #   extractor_key: lane_seg_extractor
+    #   device: "cuda:1"
+    #   version: "adas_lane_v1.1.0"
+    #   checkpoint_path: "adas_lane_todo"
+
+    # #TODO: Not recommended
+    # - __type__: "LaneEnsembleExtractor"
+    #   config_path: /defaultShare/data_closing/models/lane/model_best.pth.tar
+    #   vp_model_path: /defaultShare/data_closing/models/lane/exp0219-2_9.pth
+    #   test_dir: *tmp_root
+    #   cut_height: 128
+    #   task: lane_det_2d
+    #   visualize: false
+    #   device: "cuda:0"
+    #   distributed: false
+    #   version: "lane_ensemble_vx.x.x"
+    #   task_id: aeb
+    #   gpu_ids: "0"
+    #   extractor_key: lane_ensemble_extractor
+    #   seed: 42
+
+  filters: # filter如果依赖extractors的结果需要先用extractors处理获取感知信息,才能执行filter
+    - __type__: "PedestrianCrossingFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      iou_threshold: 0.3
+      max_age: 10
+      n_init: 3
+      target_classes:
+        - person
+        # - pedestrian
+      filter_key: "have_pedestrian_crossing"
+
+    - __type__: "CyclistCrossingFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      iou_threshold: 0.3
+      max_age: 10
+      n_init: 3
+      target_classes:
+        - bicyclist
+        - motorcyclist
+        - tricyclist
+      filter_key: "have_cyclist_crossing"
+
+    - __type__: "ZebraCrossingFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      iou_threshold: 0.3
+      max_age: 10
+      n_init: 3
+      target_classes:
+        - zebra_crossing
+        # - crossing
+      filter_key: "have_zebra_crossing"
+      bbox_conf_threshold: 0.3
+      min_frames: 25
+
+    - __type__: "PedestrianDensityFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      target_classes:
+        - person
+        # - pedestrian
+        # - person_o
+        - bicyclist
+        - motorcyclist
+        - tricyclist
+      filter_key: "have_pedestrian_density"
+      max_distance: 60.0
+      num_person: 20
+      min_frames: 5
+
+    - __type__: "ComingVehicleTurnFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      target_classes:
+        - car_front
+        - big_car_front
+      filter_key: "have_coming_vehicle_turn"
+      min_lateral_ratio: 0.5
+      min_pixel_span: 200
+      steering_threshold: 10
+
+    - __type__: "OcclusionClsFilter"
+      task_id: aeb
+      model_source: "occlusion_cls_extractor"
+      filter_key: "have_occlusion_cls"
+      min_frames: 20
+      occ_threshold: 0.7
+  
+    - __type__: "SceneClsFilter"
+      task_id: aeb
+      model_source: "scene_cls_extractor"
+      target_classes:
+        - video_location
+        - video_period
+        # 天气标签: [foggy, rainy, strong_light, wet_road, snowy]
+        - have_foggy
+        - have_rainy
+        - have_strong_light
+        - have_wet_road
+        - have_snowy
+        # 特殊路段标签: [ramp, tunnel, right_turn, bus_station]
+        - have_ramp
+        - have_tunnel
+        - have_right_turn
+        - have_bus_station
+      filter_key: "have_scene_cls"
+      unknown_value: "unknown"
+      score_threshold: 0.6
+      min_frames: 5
+
+    - __type__: "SceneVlmFilter"
+      task_id: aeb
+      model_source: "qwen_vlm_extractor"
+      target_classes:
+        - video_location
+        - video_period
+        - video_weather
+        - video_illumination
+        - have_tollbooth
+        - have_tunnel
+        - have_bus_station
+        - have_construction_zone
+        - have_overloaded_vehicle
+        - have_construction_vehicle
+        - have_video_anomaly
+      filter_key: "have_scene_vlm"
+      unknown_value: "unknown"
+
+    - __type__: "CipvConsistencyFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      target_classes:
+        - car
+        - bus
+        - truck
+        - van
+        - person
+        - motorcyclist
+        - bicyclist
+        - tricyclist
+        - car_reg
+        - car_front
+        - car_big_reg
+        - car_big_front
+        - tricycle_reg
+        # - pedestrian
+      filter_key: "have_cipv_consistency"
+      iou_threshold: 0.75
+      min_frames: 5
+
+    - __type__: "ObjectConsistencyFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      target_classes:
+        - car
+        - bus
+        - truck
+        - van
+        - person
+        - motorcyclist
+        - bicyclist
+        - tricyclist
+        - car_reg
+        - car_front
+        - car_big_reg
+        - car_big_front
+        - tricycle_reg
+        # - pedestrian
+      filter_key: "have_object_consistency"
+      iou_threshold: 0.75
+      min_frames: 5
+
+    - __type__: "CutinCutoutFilter"
+      task_id: aeb
+      model_source: "gdino_det_extractor"
+      target_classes:
+        - car
+        - bus
+        - truck
+        - van
+        - person
+        - motorcyclist
+        - bicyclist
+        - tricyclist
+      filter_key: "have_cutin_cutout"
+      iou_threshold: 0.75
+      max_age: 10
+      n_init: 3
+      min_frames: 5
+
+  saver:
+    __type__: "SimpleSaver"            # 简单保存器，将符合条件片段保存至目录
+    overwrite: true
+    directory: *output_directory       # 引用统一输出路径

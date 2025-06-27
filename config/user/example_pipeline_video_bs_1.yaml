@@ -11,19 +11,10 @@ runner:
   extensions: [".h264", ".h265", ".264", ".265"]
 
   directory:                              # 输入数据路径（可添加多个目录）
-    - /qsjiang/dataclosing/temp/one_samples
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250302-20250303
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250309-20250310
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250316-20250317
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250323-20250324
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250403-20250404
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250409-20250410
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250417-20250418
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
 
-  output_directory: &output_directory "/qsjiang/dataclosing/temp/one_samples_output"  # 输出目录
-  intermediate_dir: &tmp_root "/qsjiang/dataclosing/temp/one_samples_temp"     # 中间缓存路径
+  output_directory: &output_directory "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test"  # 输出目录
+  intermediate_dir: &tmp_root "/defaultShare/data_closing/temp/shenzheng_20250223-20250224_test"     # 中间缓存路径
   enable_deduplicate: true               # 是否去重处理（避免重复片段）
   enable_validate: true                  # 是否启用输入合法性校验
   resume: true                           # 若输出已存在，是否跳过（恢复模式）
@@ -83,7 +74,7 @@ runner:
       config_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_or_finetune_1.7w_aebs.py
       checkpoint_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_1.7w_aebs_zero_shot_56.9_finetune_56.9.pth
       prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
-      pref_score_thr: 0.30
+      bbox_conf_threshold: 0.30
       classes: # option class
         - cls_idx: 0
           cls_name: car
@@ -168,7 +159,7 @@ runner:
       version: "adas_scene_v1.0_occcls_v1.0"
       checkpoint_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_occcls_v1.0.pth"
 
-    # # Not impl
+    # #TODO: Not impl
     # - __type__: "LaneSegExtractor"
     #   task_id: aeb
     #   extractor_key: lane_seg_extractor
@@ -176,7 +167,7 @@ runner:
     #   version: "adas_lane_v1.1.0"
     #   checkpoint_path: "adas_lane_todo"
 
-    # # Not recommended
+    # #TODO: Not recommended
     # - __type__: "LaneEnsembleExtractor"
     #   config_path: /defaultShare/data_closing/models/lane/model_best.pth.tar
     #   vp_model_path: /defaultShare/data_closing/models/lane/exp0219-2_9.pth

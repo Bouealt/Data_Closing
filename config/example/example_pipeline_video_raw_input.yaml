@@ -4,29 +4,33 @@
 # es（Elementary Stream）：只包含视频码流 + 帧头（如 H.264/H.265 编码帧头），但无容器封装，是 raw 更进一步的编码格式
 # bs（Bitstream）：表示“比特流”，包括编码后的帧及其头信息，常用于指 H.264/H.265 编码后的视频流
 
+# runner 备注
+# (1) loader(SimplePipelineLoader)一次解码后，extractor和filter可以多次run,结果通过update和追加方式更新。
+# (2) loader(RawPipelineLoader)必须依赖经过SimplePipelineLoader得到的xxx.mp4（原始视频raw流）、xxx.raw.json（原始帧头信息）、xxx.parsed.json（筛选帧头信息）
+
+
 runner:
-  __type__: "ResumeableRunner"              # 数据闭环执行流程，逐视频执行
+  __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
   workers: 1                              # 并发 worker 数量，控制同时处理的任务数
   extensions: [".mp4"]
 
   directory:                              # 输入数据路径（可添加多个目录）
-    - /liuzhuo/reps/data/test_vlm_0624
-#    - /qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_output
+    - /defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test
   
-  output_directory: &output_directory "/liuzhuo/reps/data/test_vlm_0625"  # 输出目录
-  intermediate_dir: &tmp_root "/liuzhuo/reps/data/test_vlm_0624"     # 中间缓存路径
+  output_directory: &output_directory "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test_new"  # 输出目录
+  intermediate_dir: &tmp_root "/defaultShare/data_closing/temp/shenzheng_20250223-20250224_test"     # 中间缓存路径
   enable_deduplicate: true                # 是否去重处理（避免重复片段）
   enable_validate: true                   # 是否启用输入合法性校验
-#  resume: true                            # 若输出已存在，是否跳过（恢复模式）
+  resume: true                            # 若输出已存在，是否跳过（恢复模式）
 
   loader:
-    __type__: "FlexibleVideoLoader"         # 管道加载器（逐视频加载）
+    __type__: "RawPipelineLoader"         # 管道加载器（逐视频加载）
   extractors:
     - __type__: "GdinoDetExtractor"
       config_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_or_finetune_1.7w_aebs.py
       checkpoint_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_1.7w_aebs_zero_shot_56.9_finetune_56.9.pth
       prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
-      pref_score_thr: 0.30
+      bbox_conf_threshold: 0.30
       classes: # option class
         - cls_idx: 0
           cls_name: car
@@ -80,11 +84,66 @@ runner:
       extractor_key: gdino_det_extractor
       device: "cuda:0"
       version: "adas_det_v1.1.4_finetune_v1.1"
+
+    - __type__: "QwenVlmExtractor"
+      text:
+        [
+        "Please determine if there is a roadside construction zone in the video that meets all the following criteria: With construction vehicles and fencing under construction and visible signage explicitly indicating construction (e.g., 'Road Work Ahead' warning signs);  Options: [True Roadside Construction Zone, False].",
+        "I have three questions below, please just pick the answer in brackets after each question to output, 1. Are Expressway toll station with manual toll windows featured in the video ( True, Flase)? 2. Is there a Expressway  tunnel in the video (True, Flase)? 3.Is there a bus stop sign on the side of the road in the video (True, Flase)?",
+        "Are there construction/engineering vehicles on the road? (Criteria: Concrete mixer, excavator, crane, road roller; exclude yellow non-construction vehicles). Options: [True Construction Vehicle, False].",
+        "Please determine if there is an loaded cargo tricycle in the video that meets all the following criteria : Vehicle Type : Must be a three-wheeled vehicle (not electric scooters/mopeds), Exclusion Criteria : Exclude electric scooters/mopeds with standard cargo baskets/bags (not modified for freight)；Exclude temporary parked vehicles with unloaded cargo nearby. Options: [True Overloaded Cargo Tricycle, False].",
+        "I have five questions below, please just pick the answer in brackets after each question to output, 1. What is the weather like in the video (sunny, cloudy, rainy, snowy, foggy)? 2. What are the lighting conditions (dazzling, low light, street lighting, normal light)? 3. What are the road conditions (dry road, wet road, snow paved road)? 4. What are the road types (city road, highway, country road)? 5. What is the approximate time of day in the video (dawn, noon, dusk, night)?",
+        "Is there object occlusion in the video content? (Criteria: Blurred video content). Options: [True, False]"
+        ]
+      task_id: aeb
+      extractor_key: qwen_vlm_extractor
+      device: "cuda:1"
+      version: "Qwen2-VL-7B-Instruct"
+      checkpoint_path: "/defaultShare/data_closing/models/recognizer/Qwen2-VL-7B-Instruct"
+
+    - __type__: "SceneClsExtractor"
+      task_id: aeb
+      extractor_key: scene_cls_extractor
+      device: "cuda:0"
+      version: "adas_scene_v1.0_classify_v1.0"
+      checkpoint_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_classify_v1.0.pth"
+
+    - __type__: "OcclusionClsExtractor"
+      task_id: aeb
+      extractor_key: occlusion_cls_extractor
+      device: "cuda:0"
+      version: "adas_scene_v1.0_occcls_v1.0"
+      checkpoint_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_occcls_v1.0.pth"
+
+    # #TODO: Not impl
+    # - __type__: "LaneSegExtractor"
+    #   task_id: aeb
+    #   extractor_key: lane_seg_extractor
+    #   device: "cuda:1"
+    #   version: "adas_lane_v1.1.0"
+    #   checkpoint_path: "adas_lane_todo"
+
+    # #TODO: Not recommended
+    # - __type__: "LaneEnsembleExtractor"
+    #   config_path: /defaultShare/data_closing/models/lane/model_best.pth.tar
+    #   vp_model_path: /defaultShare/data_closing/models/lane/exp0219-2_9.pth
+    #   test_dir: *tmp_root
+    #   cut_height: 128
+    #   task: lane_det_2d
+    #   visualize: false
+    #   device: "cuda:0"
+    #   distributed: false
+    #   version: "lane_ensemble_vx.x.x"
+    #   task_id: aeb
+    #   gpu_ids: "0"
+    #   extractor_key: lane_ensemble_extractor
+    #   seed: 42
+
   filters: # filter如果依赖extractors的结果需要先用extractors处理获取感知信息,才能执行filter
     - __type__: "PedestrianCrossingFilter"
       task_id: aeb
-      model_source: "det_header_parser"   # 用大模型感知,请用gdino_det_extractor
-      iou_threshold: 0.50
+      model_source: "gdino_det_extractor"
+      iou_threshold: 0.3
       max_age: 10
       n_init: 3
       target_classes:
@@ -94,7 +153,7 @@ runner:
 
     - __type__: "CyclistCrossingFilter"
       task_id: aeb
-      model_source: "det_header_parser"
+      model_source: "gdino_det_extractor"
       iou_threshold: 0.3
       max_age: 10
       n_init: 3
@@ -106,7 +165,7 @@ runner:
 
     - __type__: "ZebraCrossingFilter"
       task_id: aeb
-      model_source: "det_header_parser"
+      model_source: "gdino_det_extractor"
       iou_threshold: 0.3
       max_age: 10
       n_init: 3
@@ -119,7 +178,7 @@ runner:
 
     - __type__: "PedestrianDensityFilter"
       task_id: aeb
-      model_source: "det_header_parser"
+      model_source: "gdino_det_extractor"
       target_classes:
         - person
         # - pedestrian
@@ -134,7 +193,7 @@ runner:
 
     - __type__: "ComingVehicleTurnFilter"
       task_id: aeb
-      model_source: "det_header_parser"
+      model_source: "gdino_det_extractor"
       target_classes:
         - car_front
         - big_car_front
@@ -149,7 +208,7 @@ runner:
       filter_key: "have_occlusion_cls"
       min_frames: 20
       occ_threshold: 0.7
-
+  
     - __type__: "SceneClsFilter"
       task_id: aeb
       model_source: "scene_cls_extractor"
@@ -169,8 +228,8 @@ runner:
         - have_bus_station
       filter_key: "have_scene_cls"
       unknown_value: "unknown"
-      score_threshold: 0.7
-      min_frames: 20
+      score_threshold: 0.6
+      min_frames: 5
 
     - __type__: "SceneVlmFilter"
       task_id: aeb
@@ -231,12 +290,12 @@ runner:
         - tricycle_reg
         # - pedestrian
       filter_key: "have_object_consistency"
-      iou_threshold: 0.50
+      iou_threshold: 0.75
       min_frames: 5
 
     - __type__: "CutinCutoutFilter"
       task_id: aeb
-      model_source: "det_header_parser"
+      model_source: "gdino_det_extractor"
       target_classes:
         - car
         - bus

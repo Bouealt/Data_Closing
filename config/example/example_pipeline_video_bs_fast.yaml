@@ -4,6 +4,11 @@
 # es（Elementary Stream）：只包含视频码流 + 帧头（如 H.264/H.265 编码帧头），但无容器封装，是 raw 更进一步的编码格式
 # bs（Bitstream）：表示“比特流”，包括编码后的帧及其头信息，常用于指 H.264/H.265 编码后的视频流
 
+# runner 备注
+# (1) loader(SimplePipelineLoader)一次解码后，extractor和filter可以多次run,结果通过update和追加方式更新。
+# (2) loader(RawPipelineLoader)必须依赖经过SimplePipelineLoader得到的xxx.mp4（原始视频raw流）、xxx.raw.json（原始帧头信息）、xxx.parsed.json（筛选帧头信息）
+
+
 runner:
   __type__: "PipelineRunner"              # 数据闭环执行流程，逐视频执行
   workers: 2                              # 并发 worker 数量，控制同时处理的任务数
@@ -11,8 +16,7 @@ runner:
   extensions: [".h264", ".h265", ".264", ".265"]
 
   directory:                              # 输入数据路径（可添加多个目录）
-    - /qsjiang/dataclosing/temp/one_samples
-    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
+    - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224_test  # test_data
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250223-20250224
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250302-20250303
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250309-20250310
@@ -21,9 +25,18 @@ runner:
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250403-20250404
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250409-20250410
     # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250417-20250418
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250425-20250426
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250503-20250504
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250508-20250509
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250515-20250516
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250522-20250523
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250529-20250530
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250606-20250607
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250612-20250613
+    # - /sampleclips/Data_closed_loop/raw_uploads/taix_aeb/shenzheng_20250620-20250621
 
-  output_directory: &output_directory "/qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_output"  # 输出目录
-  intermediate_dir: &tmp_root "/qsjiang/dataclosing/temp/shenzheng_20250223-20250224_test_tmp"     # 中间缓存路径
+  output_directory: &output_directory "/defaultShare/data_closing/videos/dl_aebs/taix_aeb/shenzheng_20250223-20250224_test"  # 输出目录
+  intermediate_dir: &tmp_root "/defaultShare/data_closing/temp/shenzheng_20250223-20250224_test"  
   enable_deduplicate: true               # 是否去重处理（避免重复片段）
   enable_validate: true                  # 是否启用输入合法性校验
   resume: true                           # 若输出已存在，是否跳过（恢复模式）
@@ -83,7 +96,7 @@ runner:
       config_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_or_finetune_1.7w_aebs.py
       checkpoint_path: /defaultShare/data_closing/models/gdino_rm/v1.0/gdino_pretrain_1.7w_aebs_zero_shot_56.9_finetune_56.9.pth
       prompt: "car . bus . truck . tricycle . bicycle . motorcycle . car_reg . car_big_reg . car_front . car_big_front . tricycle_reg . upspeed . unspeed . downspeed . height . other_sign . person . bicyclist . motorcyclist . tricyclist . zebra_crossing . bridge . trafficlight . license ."
-      pref_score_thr: 0.30
+      bbox_conf_threshold: 0.30
       classes: # option class
         - cls_idx: 0
           cls_name: car
@@ -168,12 +181,29 @@ runner:
       version: "adas_scene_v1.0_occcls_v1.0"
       checkpoint_path: "/defaultShare/data_closing/models/recognizer/adas_scene_v1.0_occcls_v1.0.pth"
 
-    - __type__: "LaneSegExtractor"
-      task_id: aeb
-      extractor_key: lane_seg_extractor
-      device: "cuda:0"
-      version: "adas_lane_v1.1.0"
-      checkpoint_path: "adas_lane_todo"
+    # #TODO: Not impl
+    # - __type__: "LaneSegExtractor"
+    #   task_id: aeb
+    #   extractor_key: lane_seg_extractor
+    #   device: "cuda:1"
+    #   version: "adas_lane_v1.1.0"
+    #   checkpoint_path: "adas_lane_todo"
+
+    # #TODO: Not recommended
+    # - __type__: "LaneEnsembleExtractor"
+    #   config_path: /defaultShare/data_closing/models/lane/model_best.pth.tar
+    #   vp_model_path: /defaultShare/data_closing/models/lane/exp0219-2_9.pth
+    #   test_dir: *tmp_root
+    #   cut_height: 128
+    #   task: lane_det_2d
+    #   visualize: false
+    #   device: "cuda:0"
+    #   distributed: false
+    #   version: "lane_ensemble_vx.x.x"
+    #   task_id: aeb
+    #   gpu_ids: "0"
+    #   extractor_key: lane_ensemble_extractor
+    #   seed: 42
 
   filters: # filter如果依赖extractors的结果需要先用extractors处理获取感知信息,才能执行filter
     - __type__: "PedestrianCrossingFilter"
