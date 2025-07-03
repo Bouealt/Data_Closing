@@ -32,14 +32,14 @@ class PrecisionRecallGenerator(ABCEvaluator):
             pred_source: str,
             gt_source: str,
             params: Dict[str, Any],
-            filter_key: str):
+            *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self.pred_source = pred_source
         self.gt_source = gt_source
         self.params = params
         self.clazzes = list(self.params.keys())
         self.clazzes_name2idx = {n: i for (i, n) in enumerate(self.clazzes)}
         self.clazzes_idx2name = {i: n for (i, n) in enumerate(self.clazzes)}
-        self.filter_key = filter_key
 
     def apply(self, data: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:  # type: ignore
         preds = find_by_str(self.pred_source, data)
@@ -70,7 +70,7 @@ class PrecisionRecallGenerator(ABCEvaluator):
                 frame_results.append(result)
         return {
             utils.camel_to_snake(self.__class__.__name__): {
-                self.filter_key: frame_results
+                self.evaluator_key: frame_results
             }
         }
 

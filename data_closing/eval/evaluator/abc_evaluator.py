@@ -6,8 +6,8 @@ from ...core import utils
 
 
 class ABCEvaluator(abc.ABC):
-    def __init__(self, eval_key: Optional[str] = None, task_id: Optional[str] = None) -> None:
-        self.eval_key = eval_key or utils.camel_to_snake(self.__class__.__name__)
+    def __init__(self, evaluator_key: Optional[str] = None, task_id: Optional[str] = None) -> None:
+        self.evaluator_key = evaluator_key or utils.camel_to_snake(self.__class__.__name__)
         self.task_id = task_id
 
     @abc.abstractmethod
