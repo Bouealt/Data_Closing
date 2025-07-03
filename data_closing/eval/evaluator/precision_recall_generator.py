@@ -75,6 +75,17 @@ class PrecisionRecallGenerator(ABCEvaluator):
         }
 
     def _compute_frame_tp_fp(self, pair):
+        """通过扫描每帧 pred 和 gt 的结果，计算 TP(FP)
+
+        Args:
+            pair (tuple): (preds, gts)
+
+        Raises:
+            ValueError: 配置文件中指定了未定义的 iou 名称
+
+        Returns:
+            list: 当前帧每个类型的 tp、score、gt 数量等
+        """
         preds, gts = pair
 
         results = []

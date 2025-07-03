@@ -1,12 +1,16 @@
 import numpy as np
 from typing import Any, Dict, List
 from collections import defaultdict
+
+from data_closing.core import utils
 from .abc_accumulator import ABCAccumulator
+from .. import renders
 from ...registry import ACCUMULATOR
 
 
 @ACCUMULATOR.register_module()
 class DetectionEval(ABCAccumulator):
+    CIPV_RESULT_PREFIX = "CIPV$"
 
     def __init__(self, from_key: str, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -41,7 +45,7 @@ class DetectionEval(ABCAccumulator):
         results = {}
         for metric_name in metrics:
             tp = metrics[metric_name]
-            cipv_metric_name = f"{metric_name}$CIPV"
+            cipv_metric_name = f"{self.CIPV_RESULT_PREFIX}{metric_name}"
             name, iou_name, iou_threshold = metric_name.split("@")
             gt_size = gt_sizes[name]
             score = scores[name]
@@ -83,8 +87,61 @@ class DetectionEval(ABCAccumulator):
 
                     cipv_ap = self._compute_ap(cipv_precision, cipv_recall)
                     results[cipv_metric_name] = cipv_ap
+        # 1. 寻找出 IOU 类别
+        non_cipv_results = {k: results[k]
+                            for k in results if not k.startswith(self.CIPV_RESULT_PREFIX)}
+        # 利用已有的 AP 结果，求得 mAP（按照 iou_threshold 归类）
+        non_cipv_mean_ap = defaultdict(list)
+        for k in non_cipv_results:
+            ap_score = non_cipv_results[k]
+            _, iou_type = k.split("@", 1)
+            non_cipv_mean_ap[iou_type].append(ap_score)
+        for iou_type in non_cipv_mean_ap:
+            m_ap_name = f"mAP@{iou_type}"
+            m_ap_value = np.mean(non_cipv_mean_ap[iou_type])
+            non_cipv_results[m_ap_name] = m_ap_value
+        # 最多会有 len(unique_ap_name) 个数据列（额外还要加上第 0 个的名称列）
+        non_cipv_header, non_cipv_rows = self._make_rows(non_cipv_results)
+        non_cipv_table = renders.render_md_table(headers=non_cipv_header, rows=non_cipv_rows)
 
-        return super().apply(data)
+        cipv_results = {k.replace(self.CIPV_RESULT_PREFIX, ""): results[k]
+                        for k in results if k.startswith(self.CIPV_RESULT_PREFIX)}
+        if len(cipv_results) > 0:
+            # 利用已有的 AP 结果，求得 mAP（按照 iou_threshold 归类）
+            cipv_mean_ap = defaultdict(list)
+            for k in cipv_results:
+                ap_score = cipv_results[k]
+                _, iou_type = k.split("@", 1)
+                cipv_mean_ap[iou_type].append(ap_score)
+            for iou_type in cipv_mean_ap:
+                m_ap_name = f"mAP@{iou_type}"
+                m_ap_value = np.mean(cipv_mean_ap[iou_type])
+                cipv_results[m_ap_name] = m_ap_value
+            # 最多会有 len(unique_ap_name) 个数据列（额外还要加上第 0 个的名称列）
+            cipv_header, cipv_rows = self._make_rows(cipv_results)
+            cipv_table = renders.render_md_table(headers=cipv_header, rows=cipv_rows)
+        else:
+            cipv_table = None
+
+        markdown_dict = {
+            utils.camel_to_snake(self.__class__.__name__): {
+                self.accumulator_key: {
+                    "ap": {
+                        "title": "Normal mAP table",
+                        "description": "所有类别的 AP 测评指标",
+                        "text": non_cipv_table
+                    },
+                    **({} if not cipv_table else {
+                        "cipv_ap": {
+                            "title": "CIPV mAP table",
+                            "description": "下面的表格只包含了 CIPV 类别的指标",
+                            "text": cipv_table
+                        }
+                    })
+                }
+            }
+        }
+        return markdown_dict
 
     def _compute_ap(self, precision, recall):
         ap = 0.
@@ -95,3 +152,28 @@ class DetectionEval(ABCAccumulator):
                 p = np.max(precision[recall >= t])
             ap += p / 11.
         return ap
+
+    def _make_rows(self, ap_results):
+        unique_ap_name = sorted(list(set([s.split("@", 1)[-1] for s in ap_results])))
+        unique_cls_name = sorted(list(set([s.split("@", 1)[0] for s in ap_results])))
+        if "mAP" in unique_cls_name:
+            unique_cls_name.remove("mAP")
+            unique_cls_name.insert(0, "mAP")
+        rows = []
+        for clz_name in unique_cls_name:
+            row = [clz_name]
+            for ap_name in unique_ap_name:
+                cls_ap_name = f"{clz_name}@{ap_name}"
+                ap = ap_results.get(cls_ap_name, None)
+                ap = "N/A" if not ap else f"{ap:.2}"
+                row.append(ap)
+            rows.append(row)
+        # 重新把 unique_ap_name 拆解成 2 行
+        header = ["IOU方式"]
+        second_header = [""]
+        for n in unique_ap_name:
+            iou_name, iou_threshold = n.split("@")
+            header.append(iou_name)
+            second_header.append(f"AP@{iou_threshold}")
+        rows.insert(0, second_header)
+        return header, rows
