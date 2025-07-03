@@ -84,9 +84,11 @@ class PrecisionRecallGenerator(ABCEvaluator):
             gt_clz = [it for it in gts if it["cls_name"] == name]
             pred_clz_sorted = sorted(pred_clz, key=lambda p: p["score"], reverse=True)
             pred_clz_scores = [it["score"] for it in pred_clz_sorted]
+            pred_clz_is_cipv = [it["is_cipv"] for it in pred_clz_sorted]
 
             iou_methods = param["iou_methods"]
             iou_thresholds = param["iou_thresholds"]
+            compute_cipv = param.get("compute_cipv", False)
 
             metrics_result = []
             for method in iou_methods:
@@ -115,7 +117,14 @@ class PrecisionRecallGenerator(ABCEvaluator):
                             tp_or_not[i] = 0
                     metric_name = f"{name}@{method_name}@{threshold:.2}"
                     metrics_result.append({metric_name: tp_or_not})
-            results.append({"cls_name": name, "score": pred_clz_scores, "metric": metrics_result})
+            result = {"cls_name": name,
+                      "score": pred_clz_scores,
+                      "metric": metrics_result,
+                      "gt_num": len(gt_clz)}
+            if compute_cipv:
+                result["is_cipv"] = pred_clz_is_cipv
+            result["compute_cipv"] = compute_cipv
+            results.append(result)
         return results
 
 
