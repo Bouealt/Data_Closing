@@ -10,7 +10,7 @@ import torch
 from typing import Any, List, Optional
 from .pipeline_runner import PipelineRunner, SimpleRunner
 from loguru import logger
-from ..registry import RUNNER, LOADER, EXTRACTOR, EVALUATOR, SAVER, build_from_cfg
+from ..registry import RUNNER, LOADER, EXTRACTOR, EVALUATOR, ACCUMULATOR, SAVER, build_from_cfg
 from ..core import utils
 
 from ..eval.evaluator.abc_evaluator import ABCEvaluator
@@ -26,6 +26,7 @@ class EvalRunner(PipelineRunner):
         self._saver: Optional[ABCSaver] = None
 
     def setup(self):
+        self._initialize_config()
         delattr(self, "_extractors")
         delattr(self, "_filters")
         self._is_setup = True
@@ -51,7 +52,7 @@ class EvalRunner(PipelineRunner):
                     pbar.update(1)
                     if result and not result[0]:
                         failed_files.append(result[1])
-                    elif result and not result[1]:
+                    elif result and result[0]:
                         output_eval = result[2]
                         accumulate_data.extend(output_eval)
             else:
@@ -66,7 +67,7 @@ class EvalRunner(PipelineRunner):
                         pbar.update(1)
                         if result and not result[0]:
                             failed_files.append(result[1])
-                        elif result and not result[1]:
+                        elif result and result[0]:
                             output_eval = result[2]
                             accumulate_data.extend(output_eval)
 
@@ -94,13 +95,13 @@ class EvalRunner(PipelineRunner):
 
     def _initialize_config(self):
         # 在 Runner 中初始化 accumulator 和 saver
-        if self._config is None or "accumulator" not in self._config:
+        if self._config is None or "accumulators" not in self._config:
             raise ValueError("EvalRunner need a \"accumulator\" property")
         else:
             logger.info("building accumulator")
             accumulators_cfg = self._config["accumulators"]
-            self._accumulators = [build_from_cfg(accumulators_cfg, EVALUATOR)] if isinstance(
-                accumulators_cfg, dict) else [build_from_cfg(c, EVALUATOR) for c in accumulators_cfg]
+            self._accumulators = [build_from_cfg(accumulators_cfg, ACCUMULATOR)] if isinstance(
+                accumulators_cfg, dict) else [build_from_cfg(c, ACCUMULATOR) for c in accumulators_cfg]
         if self._config is None or "saver" not in self._config:
             raise ValueError("EvalRunner need a \"saver\" property")
         else:

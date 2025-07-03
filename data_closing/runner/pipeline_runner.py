@@ -21,6 +21,7 @@ class PipelineRunner(SimpleRunner):
         self._workers = workers
 
     def setup(self):
+        super().setup()
         # 不需要在 Runner 中使用下面这几个组件
         delattr(self, "_extractors")
         delattr(self, "_filters")
