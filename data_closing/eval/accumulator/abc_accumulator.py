@@ -6,7 +6,7 @@ from ...core import utils
 
 
 class ABCAccumulator(abc.ABC):
-    def __init__(self) -> None:
+    def __init__(self, *args, **kwargs) -> None:
         pass
 
     @abc.abstractmethod
