@@ -8,6 +8,7 @@ loguru>=0.7.0
 jsonargparse
 filterpy>=1.4.5
 transformers>=4.40.0
+Jinja2>3.0.0
 
 pinyin
 av

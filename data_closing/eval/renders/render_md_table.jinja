@@ -1,0 +1,14 @@
+{# 渲染表头 #}
+| {% for h in headers -%}
+{{ h }}{% if not loop.last %} |{% endif %}
+{% endfor %} |
+{# 渲染对齐行：这里统一用左对齐 #}
+|{% for _ in headers -%}
+:---{% if not loop.last %} |{% endif %}
+{% endfor %} |
+{# 渲染数据行 #}
+{% for row in rows -%}
+| {% for cell in row -%}
+{{ cell }}{% if not loop.last %} |{% endif %}
+{% endfor %} |
+{% endfor %}
