@@ -36,6 +36,7 @@ runner:
       - __type__: "DetHeaderParser"      # 解析检测结果（如检测框、属性）
 
         classes:
+        # classes links: http://wiki.streamax.com:28080/pages/viewpage.action?pageId=41224574
           - cls_idx: 0
             cls_name: "car"
             attr:
@@ -48,26 +49,64 @@ runner:
               - { attr_idx: 6, attr_name: "car_big_front" }
               - { attr_idx: 7, attr_name: "tricyclist" }
               - { attr_idx: 8, attr_name: "tricycle_reg" }
+              - { attr_idx: 9, attr_name: "van" }
+              - { attr_idx: 10, attr_name: "van_front" }
+              - { attr_idx: 11, attr_name: "van_reg" }
 
           - cls_idx: 1
             cls_name: "person"
             attr:
-              - { attr_idx: 0, attr_name: "pedestrian" }
+              - { attr_idx: 0, attr_name: "person" } # pedestrian->person
               - { attr_idx: 1, attr_name: "motorcyclist" }
               - { attr_idx: 2, attr_name: "bicyclist" }
               - { attr_idx: 3, attr_name: "head" }
               - { attr_idx: 4, attr_name: "two_wheeler" }
 
           - cls_idx: 2
-            cls_name: "crossing"
+            cls_name: "zebra_crossing"
             attr:
-              - { attr_idx: 0, attr_name: "crossing" }
+              - { attr_idx: 0, attr_name: "zebra_crossing" }
 
           - cls_idx: 3
-            cls_name: "reggreenlight"
+            cls_name: "traffic_light"
+            attr:
+              - { attr_idx: 0, attr_name: "light_share0" }
+              - { attr_idx: 1, attr_name: "light_share" }
 
           - cls_idx: 4
-            cls_name: "zebra_crossing"
+            cls_name: "traffic_sign"
+            attr:
+              - { attr_idx: 0, attr_name: "sign_upspeed_round" }
+              - { attr_idx: 1, attr_name: "sign_upspeed_square" }
+              - { attr_idx: 2, attr_name: "sign_stop" }
+              - { attr_idx: 3, attr_name: "sign_height" }
+              - { attr_idx: 4, attr_name: "arrow" }
+              - { attr_idx: 5, attr_name: "sign_indicate" }
+
+          - cls_idx: 5
+            cls_name: "ground_arrow"
+            attr:
+              - { attr_idx: 0, attr_name: "ground_arrow" } # 地面箭头
+
+          - cls_idx: 6
+            cls_name: "gupspeed"
+            attr:
+              - { attr_idx: 0, attr_name: "gupspeed" } # 地面限速
+
+          - cls_idx: 7
+            cls_name: "bridge"
+            attr:
+              - { attr_idx: 0, attr_name: "bridge" } # 桥梁
+
+          - cls_idx: 8
+            cls_name: "license"
+            attr:
+              - { attr_idx: 0, attr_name: "license" } # 车牌号
+
+          - cls_idx: 9
+            cls_name: "traffic_bar"
+            attr:
+              - { attr_idx: 0, attr_name: "traffic_bar" } # 交通拦截杆 / 交通栏杆
 
   extractors:
     - __type__: "GdinoDetExtractor"
@@ -128,6 +167,7 @@ runner:
       extractor_key: gdino_det_extractor
       device: "cuda:0"
       version: "adas_det_v1.1.4_finetune_v1.1"
+      adjust_bbox_bottom_third: true # Adjusts the detection bounding box to match the bottom 1/3 region used on the device for AEB specific classes.
 
     - __type__: "QwenVlmExtractor"
       text:
@@ -144,6 +184,8 @@ runner:
       device: "cuda:1"
       version: "Qwen2-VL-7B-Instruct"
       checkpoint_path: "/defaultShare/data_closing/models/recognizer/Qwen2-VL-7B-Instruct"
+      reduce_frames: "reduce:1.0" # reduce:0.xx表示按照0.xx进行缩减
+      cap_frames: 375 # aeb 15s=15x25=275f->7f(Input VLM model) , 375表示AEB时长15秒视频的长度,防止reduce缩减后依然OOM
 
     - __type__: "SceneClsExtractor"
       task_id: aeb
