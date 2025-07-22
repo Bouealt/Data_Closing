@@ -151,8 +151,9 @@ def iou_functions(a, b, alpha=1, beta=1) -> float:
     def lmb_xywh2xyxy(it) -> Tuple[float, float, float, float]:
         x1 = it["x"]
         y1 = it["y"]
-        x2 = x1 + it["w"]
-        y2 = y1 + it["h"]
+        # @20250722 liuyu 这里 x2、y2 的计算修改成 -1（数值稳定性相关的考虑。详情见 issue 3）
+        x2 = x1 + it["w"] - 1
+        y2 = y1 + it["h"] - 1
         return x1, y1, x2, y2
     a_box = lmb_xywh2xyxy(a)
     b_box = lmb_xywh2xyxy(b)
