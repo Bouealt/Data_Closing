@@ -1,14 +1,117 @@
-import os
+import re
 import torch
 from typing import Dict, List, Optional
+from loguru import logger
 
 # QWenVL
 from transformers import Qwen2VLForConditionalGeneration, AutoProcessor
 from qwen_vl_utils import process_vision_info
+# TODO: QWenVL pathed, reduce input frames, just single thread
+from qwen_vl_utils.vision_process import (
+    round_by_factor,
+    ceil_by_factor,
+    floor_by_factor,
+    
+    FRAME_FACTOR,
+    FPS,
+    FPS_MIN_FRAMES,
+    FPS_MAX_FRAMES
+)
 
 from ..abc_extractor import ABCExtractor
 from ...registry import EXTRACTOR
 from ...core import utils
+
+
+def make_patched_smart_nframes(use_reduce_frames, cap_frames=375):
+    """
+    Create a patched smart_nframes function with reduction strategy baked in.
+
+    Args:
+        use_reduce_frames (str): Frame reduction strategy, e.g., 'origin', 'reduce:0.5', 'reduce:0.15'.
+        cap_frames (int): Upper cap for total_frames, e.g., 375.
+
+    Returns:
+        function: Patched smart_nframes function with fixed reduction strategy.
+    """
+    def patched_smart_nframes(
+        ele: dict,
+        total_frames: int,
+        video_fps: float,
+        FPS_MAX_FRAMES: int = FPS_MAX_FRAMES,
+        FPS_MIN_FRAMES: int = FPS_MIN_FRAMES,
+        FPS: float = FPS,
+    ) -> int:
+        """
+        Compute the number of frames for video model input, supporting reduction.
+
+        Args:
+            ele (dict): Video config, supports only one of `fps` or `nframes`.
+            total_frames (int): Video total frame count.
+            video_fps (float): Video fps.
+            FPS_MAX_FRAMES (int): Max frame count for fps mode.
+            FPS_MIN_FRAMES (int): Min frame count for fps mode.
+            FPS (float): Default fps.
+
+        Returns:
+            int: Frame count for model input.
+
+        Raises:
+            ValueError: If computed frame count is out of allowed range or strategy not supported.
+        """
+        reduction = None
+        if use_reduce_frames in (None, "origin", "reduce:1.0"):
+            reduction = None
+        else:
+            m = re.match(r"reduce:([0-9.]+)", str(use_reduce_frames))
+            if m:
+                factor = float(m.group(1))
+                if factor >= 1.0:
+                    reduction = None
+                else:
+                    reduction = factor
+            else:
+                raise ValueError(f"[QwenVL] Unsupported use_reduce_frames: {use_reduce_frames}")
+            
+        # --------- Nframes computation ----------
+        if "nframes" in ele:
+            nframes_raw = ele["nframes"]
+            nframes = nframes_raw
+            if reduction is not None:
+                nframes = max(FRAME_FACTOR, int(nframes * reduction))
+                logger.warning(
+                    f"[QwenVL][patched_smart_nframes] nframes reduction: original={nframes_raw}, reduction={reduction}, result={nframes}"
+                )
+                nframes = min(nframes, cap_frames)
+        else:
+            fps = ele.get("fps", FPS)
+            min_frames = ceil_by_factor(ele.get("min_frames", FPS_MIN_FRAMES), FRAME_FACTOR)
+            cap_total_frames = min(cap_frames, total_frames)
+            logger.warning(
+                f"[QwenVL][cap_total_frames] nframes reduction: original={total_frames}, reduction={cap_total_frames}"
+            )
+            max_frames_inner = floor_by_factor(ele.get("max_frames", min(FPS_MAX_FRAMES, cap_total_frames)), FRAME_FACTOR)
+            nframes_raw = cap_total_frames / video_fps * fps
+            nframes = nframes_raw
+            if reduction is not None:
+                nframes = nframes * reduction
+                logger.warning(
+                    f"[QwenVL][patched_smart_nframes] nframes reduction: original={nframes_raw}, reduction={reduction}, result={nframes}"
+                )
+            if nframes > cap_total_frames:
+                logger.warning(f"[QwenVL][patched_smart_nframes] nframes[{nframes}] > cap_total_frames[{cap_total_frames}]")
+            # Ensure bounds: [min_frames, max_frames_inner, cap_total_frames]
+            nframes = min(max(nframes, min_frames), max_frames_inner, cap_total_frames)
+            nframes = floor_by_factor(nframes, FRAME_FACTOR)
+            nframes = max(FRAME_FACTOR, nframes)  # ensure lower bound
+
+        if not (FRAME_FACTOR <= nframes <= total_frames):
+            raise ValueError(
+                f"nframes should be in [{FRAME_FACTOR}, {total_frames}], but got {nframes}."
+            )
+        return int(nframes)
+
+    return patched_smart_nframes
 
 
 @EXTRACTOR.register_module()
@@ -75,6 +178,15 @@ class QwenVlmExtractor(ABCExtractor):
         self._text = text
         self.min_pixels = 256 * 28 * 28
         self.max_pixels = 1280 * 28 * 28
+        
+        # NOTE: Setting defined imp to save GPU memory
+        # Use extractor-specific reduction strategy (thread/process safe)
+        self.reduce_frames = kwargs.get("reduce_frames", "origin")
+        self.cap_frames = kwargs.get("cap_frames", 375)
+        if self.reduce_frames:
+            # NOTE: monkey-patch need to remove `self`
+            import qwen_vl_utils.vision_process as vision_module
+            vision_module.smart_nframes = make_patched_smart_nframes(self.reduce_frames, self.cap_frames)
         
         self.processor = AutoProcessor.from_pretrained(checkpoint_path, min_pixels=self.min_pixels,
                                                        max_pixels=self.max_pixels)

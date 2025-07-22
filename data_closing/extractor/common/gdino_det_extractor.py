@@ -9,7 +9,7 @@ from mmdet.apis import DetInferencerADAS as DetInference
 
 from ..abc_extractor import ABCExtractor
 from ...registry import EXTRACTOR
-from ...utils.classes_utils import classes_to_prompt, prompt_to_classes, clean_label_name
+from ...utils.classes_utils import classes_to_prompt, prompt_to_classes, clean_label_name, adjust_bbox_bottom_third
 from ...core import utils
 
 
@@ -90,6 +90,9 @@ class GdinoDetExtractor(ABCExtractor):
         self.label_map = {
             clean_label_name(label): label for label in self.prompt_texts
         }
+        
+        # Setting 
+        self.adjust_bbox_bottom_third = kwargs.get("adjust_bbox_bottom_third", False)
         
         
         log_level = os.environ.get("LOGURU_LEVEL", "").lower()
@@ -220,11 +223,17 @@ class GdinoDetExtractor(ABCExtractor):
             # Mapping explanation: DONE(keep consistent)
             #   - board model:     cls_idx, cls_name
             #   - GDINO model:     clz_idx, clz_name-> cls_idx, cls_idx
+            x, y, w, h = bbox
+            if self.adjust_bbox_bottom_third:
+                x, y, w, h = adjust_bbox_bottom_third(
+                    cls_name=self.label_map.get(label_name, label_name),
+                    x=x, y=y, w=w, h=h
+                )
             det_roi_results.append({
-                "x": int(bbox[0]),                                      # Top-left x-coordinate of the bounding box
-                "y": int(bbox[1]),                                      # Top-left y-coordinate of the bounding box
-                "w": int(bbox[2]),                                      # Width of the bounding box
-                "h": int(bbox[3]),                                      # Height of the bounding box
+                "x": int(x),                                            # Top-left x-coordinate of the bounding box
+                "y": int(y),                                            # Top-left y-coordinate of the bounding box
+                "w": int(w),                                            # Width of the bounding box
+                "h": int(h),                                            # Height of the bounding box
                 "score": round(float(score), 3),                        # Confidence score of the detection
                 "cls_idx": int(label_idx),                              # Category index (class ID)
                 "cls_name": self.label_map.get(label_name, label_name), # fallback to raw label

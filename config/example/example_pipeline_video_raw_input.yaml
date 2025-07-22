@@ -84,6 +84,7 @@ runner:
       extractor_key: gdino_det_extractor
       device: "cuda:0"
       version: "adas_det_v1.1.4_finetune_v1.1"
+      adjust_bbox_bottom_third: true # Adjusts the detection bounding box to match the bottom 1/3 region used on the device for AEB specific classes.
 
     - __type__: "QwenVlmExtractor"
       text:
@@ -100,6 +101,8 @@ runner:
       device: "cuda:1"
       version: "Qwen2-VL-7B-Instruct"
       checkpoint_path: "/defaultShare/data_closing/models/recognizer/Qwen2-VL-7B-Instruct"
+      reduce_frames: "reduce:1.0" # reduce:0.xx表示按照0.xx进行缩减
+      cap_frames: 375 # aeb 15s=15x25=275f->7f(Input VLM model) , 375表示AEB时长15秒视频的长度,防止reduce缩减后依然OOM
 
     - __type__: "SceneClsExtractor"
       task_id: aeb

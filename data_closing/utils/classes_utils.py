@@ -203,20 +203,8 @@ class ClassesMap:
     # Default mappings for supported tasks
     DEFAULT_MAPS = {
         "aeb": {
-            "car": "car",
-            "bus": "bus",
-            "truck": "truck",
-            "car_reg": "car_reg",
-            "car_big_reg": "car_big_reg",
-            "car_front": "car_front",
-            "car_big_front": "car_big_front",
-            "tricyclist": "tricyclist",
-            "tricycle_reg": "tricycle_reg",
+            # 2025.06.30 add
             "pedestrian": "person",
-            "motorcyclist": "motorcyclist",
-            "bicyclist": "bicyclist",
-            "zebra_crossing": "zebra_crossing",
-
             "person_o": "person",
             "car reg": "car_reg",
             "car big reg": "car_big_reg",
@@ -224,6 +212,25 @@ class ClassesMap:
             "car big front": "car_big_front",
             "tricycle reg": "tricycle_reg",
             "zebra crossing": "zebra_crossing",
+            
+            # 2025.07.09 add
+            "van reg": "van_reg",
+            "van front": "van_front",
+            "tricycle reg": "tricycle_reg",
+            "two wheeler": "two_wheeler",
+            "light_share0": "traffic_light",
+            "light_share": "traffic_light",
+            
+            "sign_upspeed_round": "traffic_sign",
+            "sign_upspeed_square": "traffic_sign",
+            "sign_stop": "traffic_sign",
+            "sign_height": "traffic_sign",
+            "sign_indicate": "traffic_sign",
+            
+            "trafficlight": "traffic_light",
+            "trafficsign": "traffic_sign",
+            
+            "licence": "license"
         },
         "dms": {
             "face": "face",

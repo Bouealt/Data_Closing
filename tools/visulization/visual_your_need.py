@@ -392,7 +392,7 @@ class Visualizer:
                 # 根据可视化类型应用对应的可视化
                 if config['type'] == 'small_model':
                     output_frame = self.visualize_detections(
-                        output_frame, small_dets, is_small_model=True, draw_cipv=False
+                        output_frame, small_dets, is_small_model=True, draw_cipv=True
                     )
 
                 elif config['type'] == 'large_model':
