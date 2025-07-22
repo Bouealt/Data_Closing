@@ -21,6 +21,8 @@ from ..saver.abc_saver import ABCSaver
 @RUNNER.register_module()
 class EvalRunner(PipelineRunner):
     def __init__(self, *args, **kwargs) -> None:
+        # EvalRunner 不会用到 output_directory, 因此这里覆写掉配置文件中的参数。
+        kwargs["output_directory"] = "/tmp"
         super().__init__(*args, **kwargs)
         self._accumulators: Optional[List[ABCAccumulator]] = None
         self._saver: Optional[ABCSaver] = None
