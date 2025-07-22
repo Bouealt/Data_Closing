@@ -15,7 +15,8 @@ datasets
 qwen_vl_utils
 peft
 
-# lane model
+# lane model packages
 timeout_decorator
 jsonlines
 omegaconf
+imgaug

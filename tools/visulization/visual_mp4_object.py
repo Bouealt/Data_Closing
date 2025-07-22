@@ -156,8 +156,8 @@ def visualize_detections(input_path, output_path):
 
 def main():
     # Replace these with your actual input and output paths
-    input_path = '/liuzhuo/reps/data/test_1000_vlm_05302'
-    output_path = '/liuzhuo/reps/visualisation'
+    input_path = '/qsjiang/dataclosing/temp/video_test_parsed'
+    output_path = '/qsjiang/dataclosing/temp/output/video_test_parsed'
 
     visualize_detections(input_path, output_path)
 
