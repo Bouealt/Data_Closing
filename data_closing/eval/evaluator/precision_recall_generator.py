@@ -168,7 +168,8 @@ def iou_functions(a, b, alpha=1, beta=1) -> float:
     delta_w = np.maximum(inter_xmax - inter_xmin, 0) + 1e-8
     delta_h = np.maximum(inter_ymax - inter_ymin, 0) + 1e-8
 
-    iou_reverse = (b_w / delta_w) ** alpha * (b_h / delta_h) ** beta + \
-        (a_w / delta_w) ** alpha * (a_h / delta_h) ** beta - 1
+    # @20250722 liuyu iou 计算的方式改为和鹏浩提供的代码一致（alpha/beta 取倒数）
+    iou_reverse = (b_w / delta_w) ** (1 / alpha) * (b_h / delta_h) ** (1 / beta) + \
+        (a_w / delta_w) ** (1 / alpha) * (a_h / delta_h) ** (1 / beta) - 1
     iou = 1 / iou_reverse
     return iou
