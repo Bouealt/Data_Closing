@@ -12,9 +12,10 @@ from ...registry import ACCUMULATOR
 class DetectionEval(ABCAccumulator):
     CIPV_RESULT_PREFIX = "CIPV$"
 
-    def __init__(self, from_key: str, *args, **kwargs) -> None:
+    def __init__(self, from_key: str, use_07_metric=True, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.from_key = from_key
+        self.use_07_metric = use_07_metric
 
     def apply(self, data: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
         REQUEST_KEY = 'precision_recall_generator'
@@ -70,7 +71,7 @@ class DetectionEval(ABCAccumulator):
             else:
                 precision = tp_cumsum / np.maximum(tp_cumsum + fp_cumsum, np.finfo(np.float64).eps)
                 recall = tp_cumsum / gt_size
-                ap = self._compute_ap(precision, recall)
+                ap = self._compute_ap(precision, recall, self.use_07_metric)
                 results[metric_name] = ap
                 if name in cipv_flags:
                     cls_cipv_flags = cipv_flags[name]
@@ -85,7 +86,7 @@ class DetectionEval(ABCAccumulator):
                         np.maximum(cipv_tp_cumsum + cipv_fp_cumsum, np.finfo(np.float64).eps)
                     cipv_recall = cipv_tp_cumsum / len(cipv_tp_cumsum)
 
-                    cipv_ap = self._compute_ap(cipv_precision, cipv_recall)
+                    cipv_ap = self._compute_ap(cipv_precision, cipv_recall, self.use_07_metric)
                     results[cipv_metric_name] = cipv_ap
         # 1. 寻找出 IOU 类别
         non_cipv_results = {k: results[k]
@@ -143,14 +144,26 @@ class DetectionEval(ABCAccumulator):
         }
         return markdown_dict
 
-    def _compute_ap(self, precision, recall):
-        ap = 0.
-        for t in np.arange(0., 1.1, 0.1):
-            if np.sum(recall >= t) == 0:
-                p = 0
-            else:
-                p = np.max(precision[recall >= t])
-            ap += p / 11.
+    def _compute_ap(self, precision, recall, use_07_metric=True):
+        if use_07_metric:
+            ap = 0.
+            for t in np.arange(0., 1.1, 0.1):
+                if np.sum(recall >= t) == 0:
+                    p = 0
+                else:
+                    p = np.max(precision[recall >= t])
+                ap += p / 11.
+        else:
+            mrec = np.concatenate(([0.], recall, [1.]))
+            mpre = np.concatenate(([0.], precision, [0.]))
+
+            for i in range(mpre.size - 1, 0, -1):
+                mpre[i - 1] = np.maximum(mpre[i - 1], mpre[i])
+
+            i = np.where(mrec[1:] != mrec[:-1])[0]
+
+            ap = np.sum((mrec[i + 1] - mrec[i]) * mpre[i + 1])
+
         return ap
 
     def _make_rows(self, ap_results):
