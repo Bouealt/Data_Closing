@@ -5,39 +5,37 @@ e.g.: extractor/aeb/occlusion_cls_extractor.py
 """
 
 
+from .const import DEFAULT_LOGS
+from .version import __version__
+from .utils.availability_utils import _is_package_available
+from .runner import SimpleRunner, RawVideoRunner
+from . import extractor, loader, runner, filters, saver, eval
 import os
 import subprocess
 import sys
-from functools import lru_cache
-from typing import Any
 import datetime
 import getpass
 import socket
 import platform
-
+from typing import Any
+from functools import lru_cache
 from loguru import logger
+
+
 # Configure logger: Only INFO level will be shown until a specific setup_logger is called.
 logger.remove()
 logger.add(sys.stderr, level="INFO")
 
 
-from . import extractor, loader, runner, filters, saver
-from .runner import SimpleRunner, RawVideoRunner
-
-from .utils.availability_utils import _is_package_available
-from .version import __version__
-from .const import DEFAULT_LOGS
-
-
 def _cuda_device_count() -> int:
     """
     Determines the number of available CUDA devices.
-    
+
     The function first checks if the 'torch' package is available. If it is, then it uses
     torch.cuda.device_count() to determine the number of GPUs. If not, it falls back to using
     nvidia-smi. In the case where the environment variable CUDA_VISIBLE_DEVICES is set while
     torch is unavailable, a warning is logged to indicate that this variable is being ignored.
-    
+
     Returns:
         int: The number of detected CUDA devices. Returns 0 if no devices are found or on error.
     """
@@ -65,16 +63,19 @@ def _cuda_device_count() -> int:
 
 
 _CUDA_DEVICE_COUNT = _cuda_device_count()
+
+
 @lru_cache(maxsize=1)
 def cuda_device_count() -> int:
     """
     Returns the number of CUDA devices available. The result is cached to avoid
     repeated calls to the underlying detection logic.
-    
+
     Returns:
         int: Cached count of CUDA devices.
     """
     return _CUDA_DEVICE_COUNT
+
 
 def _record_usage():
     """
@@ -103,9 +104,11 @@ def _record_usage():
             f.write(record)
 
     except Exception as e:
+        record = None
         logger.warning(f"Failed to record data_closing usage: {e}")
-        
+
     return record
+
 
 logger.info(f"[data_closing] data closing version: {__version__}.")
 logger.info(f"[data_closing] available gpu number: {_CUDA_DEVICE_COUNT}.")

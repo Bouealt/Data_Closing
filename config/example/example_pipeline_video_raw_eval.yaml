@@ -1,0 +1,50 @@
+runner:
+  __type__: "EvalRunner" # 数据闭环执行流程，逐视频执行
+  workers: 1 # 并发 worker 数量，控制同时处理的任务数
+  extensions: [".mp4"]
+  directory: # 输入数据路径（可添加多个目录）
+    - /path/to/parsed_header_output
+  intermediate_dir: &tmp_root "/dev/shm/data_closing" # 中间缓存路径
+  enable_deduplicate: true # 是否去重处理（避免重复片段）
+  enable_validate: true # 是否启用输入合法性校验
+  resume: true # 若输出已存在，是否跳过（恢复模式）
+
+  loader:
+    __type__: "RawPipelineLoader" # 管道加载器（逐视频加载）
+  evaluators: # filter如果依赖extractors的结果需要先用extractors处理获取感知信息,才能执行filter
+    - __type__: "PrecisionRecallGenerator"
+      pred_source: "parsed_headers.det_header_parser"
+      gt_source: "extractor_results.gdino_det_extractor"
+      params:
+        person:
+          iou_methods:
+            - PIOU
+            - RIOU
+            - IOU
+            - name: custom_iou
+              alpha: 1
+              beta: 1
+          iou_thresholds: &iou_thresholds # 输出各个阈值下的 TP/FP 列表
+            - 0.5
+            - 0.8
+          compute_cipv: true
+        car:
+          iou_methods:
+            - IOU
+          iou_thresholds: *iou_thresholds
+      evaluator_key: "precision_recall_generate"
+      # 最终的输出为，其中 len(clz) == len(cipv) == len(tp@0.5) == len(fp@0.5)：
+      # clz: [person, car, car, person]
+      # cipv: [True, True, False, False]
+      # tp@0.5: [1, 1, 0, 1]
+      # fp@0.5: [0, 0, 1, 0]
+      # tp@0.8: [1, 1, 0, 1]
+      # fp@0.8: [0, 0, 1, 0]
+  accumulators:
+    - __type__: DetectionEval
+      from_key: "precision_recall_generate"
+      use_07_metric: False
+  saver:
+    __type__: "EvalSaver"
+    overwrite: true
+    file: /path/to/evaluation_report.md
