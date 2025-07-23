@@ -85,7 +85,7 @@ class PipelineRunner(SimpleRunner):
             raise ValueError("loader is not specified in config")
         else:
             logger.info("building loader")
-            self._loader = build_from_cfg(self._config, LOADER)
+            self._loader = build_from_cfg(self._config["loader"], LOADER)
 
 
 class VerticalPipeline:
