@@ -22,10 +22,14 @@ from ..utils.common_io_utils import (
 
 @LOADER.register_module()
 class RawPipelineLoader(ABCLoader):
-    METAINFO_REQ_KEYS = (const.FILE_SUFFIX_PARSED, const.FILE_SUFFIX_RAW)
+    def __init__(self, required_keys=None, **kwargs) -> None:
+        super().__init__(**kwargs)
+        if required_keys is None:
+            required_keys = [const.FILE_SUFFIX_PARSED, const.FILE_SUFFIX_RAW]
+        self.required_keys = required_keys
 
     def load(self, video_path) -> List[Dict[str, Any]]:
-        if not self._is_valid(video_path):
+        if not self._is_valid(video_path) and not self.ignore_error_when_parse_failed:
             return [{
                 "metainfo": {
                     "is_parsed_success": False,
@@ -104,7 +108,7 @@ class RawPipelineLoader(ABCLoader):
 
         is_valid = all(
             os.path.exists(video_dir / f"{video_name}.{key}")
-            for key in self.METAINFO_REQ_KEYS
+            for key in self.required_keys
         )
 
         basename, ext = os.path.splitext(os.path.basename(video_file))
