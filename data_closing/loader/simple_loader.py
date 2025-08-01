@@ -71,7 +71,7 @@ class SimplePipelineLoader(ABCLoader):
                 # @20250731 只有 ExtractTool 正常运行、指定的 HeaderParser 都正常解析到了帧头才算是一次正确的解析
                 h264_file_result["metainfo"]["is_parsed_success"] = len(parsed_headers) > 0 and all(
                     len(parsed_headers[k]) > 0 for k in parsed_headers)
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as e:
                 logger.error(f"[Loader/Decode] Error decoding JSON from {output_json_path}")
                 h264_file_result["metainfo"]["is_parsed_success"] = False
                 json_data = {}

@@ -8,7 +8,7 @@ e.g.: extractor/aeb/occlusion_cls_extractor.py
 from .const import DEFAULT_LOGS
 from .version import __version__
 from .utils.availability_utils import _is_package_available
-from .runner import SimpleRunner, RawVideoRunner
+from .runner import SimpleRunner
 from . import extractor, loader, runner, filters, saver, eval
 import os
 import subprocess

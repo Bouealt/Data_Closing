@@ -139,9 +139,7 @@ class VerticalPipeline:
         parsed_successfully = False
         if len(results) == 1 \
                 and (res := results[0]) \
-                and "parsed_headers" in res \
-                and (parsed_headers := res["parsed_headers"]) \
-                and all([len(parsed_headers[name]) > 0 for name in parsed_headers]):
+                and "parsed_headers" in res:
             parsed_successfully = True
         if not parsed_successfully:
             return False, file, "header parse failed"
