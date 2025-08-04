@@ -45,17 +45,18 @@ import copy
 from data_closing.utils.common_io_utils import get_file_list, load_json_cached
 from loguru import logger
 from tqdm import tqdm
-
+import json5 as json
 
 class VideoFilterProcessor:
     """视频筛选处理器"""
     
-    def __init__(self, filter_path: str):
+    def __init__(self, filter_path: str, rule_filter_names_docs_path: str = None):
         """
         初始化处理器
         
         Args:
             filter_path: 包含filters.json文件的根目录路径
+            rule_filter_names_docs_path: 包含summary的规则文档路径
         """
         self.filter_path = filter_path
         self.req_filter_keys = ["filters"]
@@ -63,307 +64,316 @@ class VideoFilterProcessor:
         self.scene_counter = defaultdict(Counter)
         
         # 优化后的 RULE_FILTER_NAMES_DOCS 结构, 按照实现顺序排列，最早实现最在底部
-        self.rule_filter_names_docs = OrderedDict({
-            # first support filters, 2025.05.06
-            "pedestrian_crossing_filter.have_pedestrian_crossing": {
-                "zh_name": "行人横穿",
-                "accuracy": 0.92,
-                "support_day": "2025.04.20",
-                "values": [True, False, "unknown"],
-                "zh_values": ["正例", "负例", "未知"],
-                "select_values": [True],
-                "zh_select_values": ["行人横穿场景"],
-            },
-            "cyclist_crossing_filter.have_cyclist_crossing": {
-                "zh_name": "骑行者横穿",
-                "accuracy": 0.96,
-                "support_day": "2025.04.20",
-                "values": [True, False, "unknown"],
-                "zh_values": ["正例", "负例", "未知"],
-                "select_values": [True],
-                "zh_select_values": ["骑行者横穿场景"],
-            },
-            "zebra_crossing_filter.have_zebra_crossing": {
-                "zh_name": "斑马线场景",
-                "accuracy": 0.92,
-                "support_day": "2025.05.06",
-                "values": [True, False, "unknown"],
-                "zh_values": ["正例", "负例", "未知"],
-                "select_values": [True],
-                "zh_select_values": ["斑马线场景"],
-            },
-            "pedestrian_density_filter.have_pedestrian_density": {
-                "zh_name": "行人密度场景",
-                "accuracy": 0.90,
-                "support_day": "2025.04.30",
-                "values": [True, False, "unknown"],
-                "zh_values": ["正例", "负例", "未知"],
-                "select_values": [True],
-                "zh_select_values": ["行人密度场景"],
-            },
+        if rule_filter_names_docs_path is not None:
+            try:
+                with open(rule_filter_names_docs_path, 'r') as file:
+                    self.rule_filter_names_docs = OrderedDict(json.load(file))
+            except FileNotFoundError:
+                raise FileNotFoundError("{} file not found".format(rule_filter_names_docs_path))
+            except json.JSONDecodeError:
+                raise json.JSONDecodeError("{} file format error".format(rule_filter_names_docs_path))
+        else:
+            self.rule_filter_names_docs = OrderedDict({
+                # first support filters, 2025.05.06
+                "pedestrian_crossing_filter.have_pedestrian_crossing": {
+                    "zh_name": "行人横穿",
+                    "accuracy": 0.92,
+                    "support_day": "2025.04.20",
+                    "values": [True, False, "unknown"],
+                    "zh_values": ["正例", "负例", "未知"],
+                    "select_values": [True],
+                    "zh_select_values": ["行人横穿场景"],
+                },
+                "cyclist_crossing_filter.have_cyclist_crossing": {
+                    "zh_name": "骑行者横穿",
+                    "accuracy": 0.96,
+                    "support_day": "2025.04.20",
+                    "values": [True, False, "unknown"],
+                    "zh_values": ["正例", "负例", "未知"],
+                    "select_values": [True],
+                    "zh_select_values": ["骑行者横穿场景"],
+                },
+                "zebra_crossing_filter.have_zebra_crossing": {
+                    "zh_name": "斑马线场景",
+                    "accuracy": 0.92,
+                    "support_day": "2025.05.06",
+                    "values": [True, False, "unknown"],
+                    "zh_values": ["正例", "负例", "未知"],
+                    "select_values": [True],
+                    "zh_select_values": ["斑马线场景"],
+                },
+                "pedestrian_density_filter.have_pedestrian_density": {
+                    "zh_name": "行人密度场景",
+                    "accuracy": 0.90,
+                    "support_day": "2025.04.30",
+                    "values": [True, False, "unknown"],
+                    "zh_values": ["正例", "负例", "未知"],
+                    "select_values": [True],
+                    "zh_select_values": ["行人密度场景"],
+                },
 
-            # second support filters, 2025.06.04
-            "coming_vehicle_turn_filter.have_coming_vehicle_turn": {
-                "zh_name": "对向车转弯/掉头",
-                "accuracy": 0.90,
-                "support_day": "2025.06.03",
-                "values": [True, False, "unknown"],
-                "zh_values": ["正例", "负例", "未知"],
-                "select_values": [True],
-                "zh_select_values": ["对向车转弯/掉头场景"],
-            },
-            # 检出率极低
-            "occlusion_cls_filter.have_occlusion_cls": {
-                "zh_name": "AEB镜头遮挡",
-                "accuracy": 0.90,
-                "support_day": "2025.06.03",
-                "values": [True, False, "unknown"],
-                "zh_values": ["正例", "负例", "未知"],
-                "select_values": [True],
-                "zh_select_values": ["画面异常"],
-            },
-            # 检出率几乎为0
-            "scene_cls_filter.have_scene_cls.video_location": {
-                "zh_name": "路段",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", "city", "highway", "parking", "gas", "country", "underground_parking"],
-                "zh_values": ["未知", "城市道路", "高速道路", "停车场", "加油站", "乡村道路", "地下停车场"],
-                # "select_values": ["parking", "gas", "underground_parking"],
-                # "zh_select_values": ["小模型_路段/停车场", "小模型_路段/加油站", "小模型_路段/地下停车场"],
-            },
-            # 检出率不错
-            "scene_cls_filter.have_scene_cls.video_period": {
-                "zh_name": "时段",
-                "accuracy": 0.99,
-                "support_day": "2025.06.03",
-                "values": ["unknown", "day", "night"],
-                "zh_values": ["未知", "白天", "夜晚"],
-                # "select_values": ["day", "night"],
-                # "zh_select_values": ["小模型_时段/白天", "小模型_时段/夜晚"],
-            },
-            # 检出率几乎为0
-            "scene_cls_filter.have_scene_cls.have_foggy": {
-                "zh_name": "有雾",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_天气/雾天"],
-            },
-            # 检出率几乎为0
-            "scene_cls_filter.have_scene_cls.have_rainy": {
-                "zh_name": "有雨",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_天气/雨天"],
-            },
-            # 误检太多
-            "scene_cls_filter.have_scene_cls.have_strong_light": {
-                "zh_name": "强光",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_光照条件/强光"],
-            },
-            # 检出率几乎为0
-            "scene_cls_filter.have_scene_cls.have_wet_road": {
-                "zh_name": "湿路",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_天气/湿路"],
-            },
-            "scene_cls_filter.have_scene_cls.have_snowy": {
-                "zh_name": "有雪",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_天气/雪天"],
-            },
-            # 检出率几乎为0
-            "scene_cls_filter.have_scene_cls.have_ramp": {
-                "zh_name": "坡道",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_路段/坡道"],
-            },
-            "scene_cls_filter.have_scene_cls.have_tunnel": {
-                "zh_name": "隧道",
-                "accuracy": 0.909,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                "select_values": [True],
-                "zh_select_values": ["路段/隧道"],
-            },
-            # 检出率几乎为0
-            "scene_cls_filter.have_scene_cls.have_right_turn": {
-                "zh_name": "右转道",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_路段/右转道"],
-            },
-            # 检出率几乎为0
-            "scene_cls_filter.have_scene_cls.have_bus_station": {
-                "zh_name": "公交站",
-                "accuracy": 0.0,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["小模型_路段/公交站"],
-            },
+                # second support filters, 2025.06.04
+                "coming_vehicle_turn_filter.have_coming_vehicle_turn": {
+                    "zh_name": "对向车转弯/掉头",
+                    "accuracy": 0.90,
+                    "support_day": "2025.06.03",
+                    "values": [True, False, "unknown"],
+                    "zh_values": ["正例", "负例", "未知"],
+                    "select_values": [True],
+                    "zh_select_values": ["对向车转弯/掉头场景"],
+                },
+                # 检出率极低
+                "occlusion_cls_filter.have_occlusion_cls": {
+                    "zh_name": "AEB镜头遮挡",
+                    "accuracy": 0.90,
+                    "support_day": "2025.06.03",
+                    "values": [True, False, "unknown"],
+                    "zh_values": ["正例", "负例", "未知"],
+                    "select_values": [True],
+                    "zh_select_values": ["画面异常"],
+                },
+                # 检出率几乎为0
+                "scene_cls_filter.have_scene_cls.video_location": {
+                    "zh_name": "路段",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", "city", "highway", "parking", "gas", "country", "underground_parking"],
+                    "zh_values": ["未知", "城市道路", "高速道路", "停车场", "加油站", "乡村道路", "地下停车场"],
+                    # "select_values": ["parking", "gas", "underground_parking"],
+                    # "zh_select_values": ["小模型_路段/停车场", "小模型_路段/加油站", "小模型_路段/地下停车场"],
+                },
+                # 检出率不错
+                "scene_cls_filter.have_scene_cls.video_period": {
+                    "zh_name": "时段",
+                    "accuracy": 0.99,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", "day", "night"],
+                    "zh_values": ["未知", "白天", "夜晚"],
+                    # "select_values": ["day", "night"],
+                    # "zh_select_values": ["小模型_时段/白天", "小模型_时段/夜晚"],
+                },
+                # 检出率几乎为0
+                "scene_cls_filter.have_scene_cls.have_foggy": {
+                    "zh_name": "有雾",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_天气/雾天"],
+                },
+                # 检出率几乎为0
+                "scene_cls_filter.have_scene_cls.have_rainy": {
+                    "zh_name": "有雨",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_天气/雨天"],
+                },
+                # 误检太多
+                "scene_cls_filter.have_scene_cls.have_strong_light": {
+                    "zh_name": "强光",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_光照条件/强光"],
+                },
+                # 检出率几乎为0
+                "scene_cls_filter.have_scene_cls.have_wet_road": {
+                    "zh_name": "湿路",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_天气/湿路"],
+                },
+                "scene_cls_filter.have_scene_cls.have_snowy": {
+                    "zh_name": "有雪",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_天气/雪天"],
+                },
+                # 检出率几乎为0
+                "scene_cls_filter.have_scene_cls.have_ramp": {
+                    "zh_name": "坡道",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_路段/坡道"],
+                },
+                "scene_cls_filter.have_scene_cls.have_tunnel": {
+                    "zh_name": "隧道",
+                    "accuracy": 0.909,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    "select_values": [True],
+                    "zh_select_values": ["路段/隧道"],
+                },
+                # 检出率几乎为0
+                "scene_cls_filter.have_scene_cls.have_right_turn": {
+                    "zh_name": "右转道",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_路段/右转道"],
+                },
+                # 检出率几乎为0
+                "scene_cls_filter.have_scene_cls.have_bus_station": {
+                    "zh_name": "公交站",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["小模型_路段/公交站"],
+                },
 
-            # VLM models
-            "scene_vlm_filter.have_scene_vlm.video_location": {
-                "zh_name": "路段",
-                "accuracy": 0.90,
-                "support_day": "2025.06.30",
-                "values": ["unknown", "city_road", "highway", "urban_road", "urban_village_road"],
-                "zh_values": ["未知", "城市道路", "高速道路", "乡村道路", "乡村道路"],
-                "select_values": ["city_road", "highway", "urban_road", "urban_village_road"],
-                "zh_select_values": ["路段/城市道路", "路段/高速道路", "路段/乡村道路", "路段/乡村道路"],
-            },
-            "scene_vlm_filter.have_scene_vlm.video_period": {
-                "zh_name": "时段",
-                "accuracy": 0.99,
-                "support_day": "2025.06.30",
-                "values": ["unknown", "noon", "night", "dawn", "dusk"],
-                "zh_values": ["未知", "白天", "夜晚", "黎明", "黄昏"],
-                "select_values": ["noon", "night", "dawn", "dusk"],
-                "zh_select_values": ["时段/白天", "时段/夜晚", "时段/黎明或黄昏", "时段/黎明或黄昏"],
-            },
-            "scene_vlm_filter.have_scene_vlm.video_weather": {
-                "zh_name": "天气",
-                "accuracy": 0.90,
-                "support_day": "2025.06.30",
-                "values": ["unknown", "sunny", "cloudy", "rainy", "snowy", "foggy"],
-                "zh_values": ["未知", "晴天", "多云", "雨天", "雪天", "雾天"],
-                "select_values": ["sunny", "cloudy", "rainy", "snowy", "foggy"],
-                "zh_select_values": ["天气/晴天", "天气/晴天", "天气/雨天", "天气/雪天", "天气/雾天"],
-            },
-            # 剔除正常光照样本
-            "scene_vlm_filter.have_scene_vlm.video_illumination": {
-                "zh_name": "光照条件",
-                "accuracy": 0.90,
-                "support_day": "2025.06.03",
-                "values": ["unknown", "dazzling", "low_light", "street_lighting", "normal_light"],
-                "zh_values": ["未知", "强光", "弱光", "街灯", "正常"],
-                # "select_values": ["dazzling", "low_light", "street_lighting", "normal_light"],
-                # "zh_select_values": ["光照条件/强光", "光照条件/弱光", "光照条件/街灯", "光照条件/正常"],
-                "select_values": ["dazzling", "low_light", "street_lighting"],
-                "zh_select_values": ["光照条件/强光", "光照条件/弱光", "光照条件/街灯"],
-            },
-            "scene_vlm_filter.have_scene_vlm.have_tollbooth": {
-                "zh_name": "收费站",
-                "accuracy": 0.08,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                "select_values": [True],
-                "zh_select_values": ["路段/收费站场景"],
-            },
-            "scene_vlm_filter.have_scene_vlm.have_tunnel": {
-                "zh_name": "隧道",
-                "accuracy": 0.50,
-                "support_day": "2025.06.03",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                "select_values": [True],
-                "zh_select_values": ["路段/隧道"],
-            },
-            # 误报较多
-            "scene_vlm_filter.have_scene_vlm.have_bus_station": {
-                "zh_name": "公交站",
-                "accuracy": 0.50,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["路段/公交站"],
-            },
-            # 效果太差，误报较多
-            "scene_vlm_filter.have_scene_vlm.have_construction_zone": {
-                "zh_name": "施工区域",
-                "accuracy": 0.08,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["路段/施工区域"],
-            },
-            "scene_vlm_filter.have_scene_vlm.have_overloaded_vehicle": {
-                "zh_name": "载货三轮车",
-                "accuracy": 0.7685,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                "select_values": [True],
-                "zh_select_values": ["载货三轮车"],
-            },
-            "scene_vlm_filter.have_scene_vlm.have_construction_vehicle": {
-                "zh_name": "异形车或工程车辆",
-                "accuracy": 0.71,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                "select_values": [True],
-                "zh_select_values": ["异形车或工程车辆"],
-            },
-            "scene_vlm_filter.have_scene_vlm.have_video_anomaly": {
-                "zh_name": "视频异常",
-                "accuracy": 0.99,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                "select_values": [True],
-                "zh_select_values": ["画面异常"],
-            },
-            "cipv_consistency_filter.have_cipv_consistency": {
-                "zh_name": "CIPV不一致",
-                "accuracy": 0.0,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["CIPV不一致场景"],
-            },
-            "object_consistency_filter.have_object_consistency": {
-                "zh_name": "行人车辆误漏检",
-                "accuracy": 0.0,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                # "select_values": [True],
-                # "zh_select_values": ["行人车辆误漏检场景"],
-            },
-            "cutin_cutout_filter.have_cutin_cutout": {
-                "zh_name": "Cut-in/Cut-out",
-                "accuracy": 0.50,
-                "support_day": "2025.06.30",
-                "values": ["unknown", True, False],
-                "zh_values": ["未知", "正例", "负例"],
-                "select_values": [True],
-                "zh_select_values": ["切入切出场景"],
-            },
-        })
+                # VLM models
+                "scene_vlm_filter.have_scene_vlm.video_location": {
+                    "zh_name": "路段",
+                    "accuracy": 0.90,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", "city_road", "highway", "urban_road", "urban_village_road"],
+                    "zh_values": ["未知", "城市道路", "高速道路", "乡村道路", "乡村道路"],
+                    "select_values": ["city_road", "highway", "urban_road", "urban_village_road"],
+                    "zh_select_values": ["路段/城市道路", "路段/高速道路", "路段/乡村道路", "路段/乡村道路"],
+                },
+                "scene_vlm_filter.have_scene_vlm.video_period": {
+                    "zh_name": "时段",
+                    "accuracy": 0.99,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", "noon", "night", "dawn", "dusk"],
+                    "zh_values": ["未知", "白天", "夜晚", "黎明", "黄昏"],
+                    "select_values": ["noon", "night", "dawn", "dusk"],
+                    "zh_select_values": ["时段/白天", "时段/夜晚", "时段/黎明或黄昏", "时段/黎明或黄昏"],
+                },
+                "scene_vlm_filter.have_scene_vlm.video_weather": {
+                    "zh_name": "天气",
+                    "accuracy": 0.90,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", "sunny", "cloudy", "rainy", "snowy", "foggy"],
+                    "zh_values": ["未知", "晴天", "多云", "雨天", "雪天", "雾天"],
+                    "select_values": ["sunny", "cloudy", "rainy", "snowy", "foggy"],
+                    "zh_select_values": ["天气/晴天", "天气/晴天", "天气/雨天", "天气/雪天", "天气/雾天"],
+                },
+                # 剔除正常光照样本
+                "scene_vlm_filter.have_scene_vlm.video_illumination": {
+                    "zh_name": "光照条件",
+                    "accuracy": 0.90,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", "dazzling", "low_light", "street_lighting", "normal_light"],
+                    "zh_values": ["未知", "强光", "弱光", "街灯", "正常"],
+                    # "select_values": ["dazzling", "low_light", "street_lighting", "normal_light"],
+                    # "zh_select_values": ["光照条件/强光", "光照条件/弱光", "光照条件/街灯", "光照条件/正常"],
+                    "select_values": ["dazzling", "low_light", "street_lighting"],
+                    "zh_select_values": ["光照条件/强光", "光照条件/弱光", "光照条件/街灯"],
+                },
+                "scene_vlm_filter.have_scene_vlm.have_tollbooth": {
+                    "zh_name": "收费站",
+                    "accuracy": 0.08,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    "select_values": [True],
+                    "zh_select_values": ["路段/收费站场景"],
+                },
+                "scene_vlm_filter.have_scene_vlm.have_tunnel": {
+                    "zh_name": "隧道",
+                    "accuracy": 0.50,
+                    "support_day": "2025.06.03",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    "select_values": [True],
+                    "zh_select_values": ["路段/隧道"],
+                },
+                # 误报较多
+                "scene_vlm_filter.have_scene_vlm.have_bus_station": {
+                    "zh_name": "公交站",
+                    "accuracy": 0.50,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["路段/公交站"],
+                },
+                # 效果太差，误报较多
+                "scene_vlm_filter.have_scene_vlm.have_construction_zone": {
+                    "zh_name": "施工区域",
+                    "accuracy": 0.08,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["路段/施工区域"],
+                },
+                "scene_vlm_filter.have_scene_vlm.have_overloaded_vehicle": {
+                    "zh_name": "载货三轮车",
+                    "accuracy": 0.7685,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    "select_values": [True],
+                    "zh_select_values": ["载货三轮车"],
+                },
+                "scene_vlm_filter.have_scene_vlm.have_construction_vehicle": {
+                    "zh_name": "异形车或工程车辆",
+                    "accuracy": 0.71,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    "select_values": [True],
+                    "zh_select_values": ["异形车或工程车辆"],
+                },
+                "scene_vlm_filter.have_scene_vlm.have_video_anomaly": {
+                    "zh_name": "视频异常",
+                    "accuracy": 0.99,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    "select_values": [True],
+                    "zh_select_values": ["画面异常"],
+                },
+                "cipv_consistency_filter.have_cipv_consistency": {
+                    "zh_name": "CIPV不一致",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["CIPV不一致场景"],
+                },
+                "object_consistency_filter.have_object_consistency": {
+                    "zh_name": "行人车辆误漏检",
+                    "accuracy": 0.0,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    # "select_values": [True],
+                    # "zh_select_values": ["行人车辆误漏检场景"],
+                },
+                "cutin_cutout_filter.have_cutin_cutout": {
+                    "zh_name": "Cut-in/Cut-out",
+                    "accuracy": 0.50,
+                    "support_day": "2025.06.30",
+                    "values": ["unknown", True, False],
+                    "zh_values": ["未知", "正例", "负例"],
+                    "select_values": [True],
+                    "zh_select_values": ["切入切出场景"],
+                },
+            })
         
         self._load_filter_files()
         self._analyze_data()
