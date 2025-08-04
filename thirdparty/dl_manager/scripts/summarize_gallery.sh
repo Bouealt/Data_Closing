@@ -20,7 +20,11 @@ else
 fi
 
 # ====== Summary Message ======
-CUDA_VISIBLE_DEVICES=1 python analysis/summarize_gallery.py
+REPS_PATH=/defaultShare/data_closing/reps/data_closing
+# REPS_PATH=/qsjiang/dataclosing/data_closing_feature/data_closing
+
+pushd $REPS_PATH
+CUDA_VISIBLE_DEVICES=1 python thirdparty/dl_manager/analysis/summarize_gallery.py
 
 # ====== Completion Message ======
 echo "[INFO] ✅ Script completed successfully."
