@@ -184,7 +184,8 @@ class DetHeaderParser(ABCParser):
             # 当 car（车辆）类型被标记为 CIPV 时，需要进一步将匹配的车头车尾也标记为 CIPV
             if main_cls_name == "car" and is_cipv:
                 for reg_roi in result_det_roi:
-                    if roi is not reg_roi and "reg" in reg_roi.cls_name and not reg_roi.is_cipv:
+                    is_reg_or_front = "reg" in reg_roi.cls_name or "front" in reg_roi.cls_name
+                    if roi is not reg_roi and is_reg_or_front and not reg_roi.is_cipv:
                         car_bbox = [roi.x, roi.y, roi.w, roi.h]
                         other_bbox = [reg_roi.x, reg_roi.y, reg_roi.w, reg_roi.h]
                         intersection = bbox_intersect(car_bbox, other_bbox)
