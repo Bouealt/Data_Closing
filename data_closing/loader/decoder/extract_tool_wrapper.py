@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import re
 
 from typing import List
 from loguru import logger
@@ -84,7 +85,7 @@ class ExtractToolWrapper:
         fname = os.path.splitext(os.path.basename(out_mp4_path))[0]
         tmp_dir = os.path.join(self.tmp_root, fname)
         os.makedirs(tmp_dir, exist_ok=True)
-        
+
         # ExtractTool 需要的输入文件
         input_json_path = os.path.join(tmp_dir, "input.json")
         with open(input_json_path, "w") as f:
@@ -110,4 +111,7 @@ class ExtractToolWrapper:
         is_success, result, stdout, stderr = self.extract_tool_wrapper.run_safe(
             args=[input_h264_path, input_json_path],
         )
+        ret_status = True if (match := re.findall(r".*ret = (\d+).*", stdout)
+                              ) and len(match) == 1 and match[0] == "1" else False
+        is_success = is_success and ret_status
         return (out_mp4_path, out_json_path) if is_success else None
