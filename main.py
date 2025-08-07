@@ -6,6 +6,7 @@ from data_closing.runner.abc_runner import ABCRunner
 from data_closing.registry import build_runner
 from data_closing.core.cmd import parse_args
 import os
+from loguru import logger
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 
@@ -49,6 +50,13 @@ if __name__ == "__main__":
         config = yaml.safe_load(f)
         assert "runner" in config, "Runner is not defined in the config file"
     runner_cfg = config["runner"]
+
+    # 覆写 worker 参数并打印日志
+    if args.workers != runner_cfg.get("workers", None):
+        old_workers = runner_cfg.get("workers", None)
+        runner_cfg["workers"] = args.workers
+        logger.info(
+            f"[参数覆盖] 使用命令行参数 -w/--workers 覆盖配置文件中的 workers 字段: {old_workers} -> {args.workers}")
 
     runner: ABCRunner = build_runner(runner_cfg)
     try:
