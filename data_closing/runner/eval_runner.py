@@ -57,12 +57,16 @@ class EvalRunner(PipelineRunner):
                     elif result and result[0]:
                         output_eval = result[2]
                         accumulate_data.extend(output_eval)
+                # 清理单进程模式下的全局变量
+                _cleanup_mp_vertical_pipeline()
             else:
-                with mp.Pool(
-                    self._workers,
-                    initializer=_init_mp_vertical_pipeline,
-                    initargs=(self._config, global_idx, global_locker),
-                ) as pool:
+                pool = None
+                try:
+                    pool = mp.Pool(
+                        self._workers,
+                        initializer=_init_mp_vertical_pipeline,
+                        initargs=(self._config, global_idx, global_locker),
+                    )
                     for i, result in enumerate(
                         pool.imap_unordered(
                             _work_mp_vertical_pipeline, video_files, chunksize=2)):
@@ -72,6 +76,14 @@ class EvalRunner(PipelineRunner):
                         elif result and result[0]:
                             output_eval = result[2]
                             accumulate_data.extend(output_eval)
+                finally:
+                    # 确保进程池被正确清理
+                    if pool is not None:
+                        try:
+                            pool.close()
+                            pool.join()
+                        except Exception as e:
+                            logger.warning(f"Error during pool cleanup: {e}")
 
         logger.info(f"{len(video_files)} in total, {len(failed_files)} failed.")
         if len(failed_files) > 0:
@@ -216,3 +228,22 @@ def _work_mp_vertical_pipeline(file):
     if _mp_vertical_pipeline is None:
         raise ValueError("VerticalPipeline is not initialized")
     return _mp_vertical_pipeline(file)
+
+
+def _cleanup_mp_vertical_pipeline():
+    """
+    清理全局的 VerticalPipeline 实例
+    """
+    global _mp_vertical_pipeline
+    if _mp_vertical_pipeline is not None:
+        try:
+            # 清理 VerticalPipeline 中的资源
+            if hasattr(_mp_vertical_pipeline, '_loader'):
+                delattr(_mp_vertical_pipeline, '_loader')
+            if hasattr(_mp_vertical_pipeline, '_extractors'):
+                delattr(_mp_vertical_pipeline, '_extractors')
+            if hasattr(_mp_vertical_pipeline, '_evaluators'):
+                delattr(_mp_vertical_pipeline, '_evaluators')
+            _mp_vertical_pipeline = None
+        except Exception as e:
+            logger.warning(f"Error during VerticalPipeline cleanup: {e}")
