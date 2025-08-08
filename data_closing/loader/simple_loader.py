@@ -71,14 +71,14 @@ class SimplePipelineLoader(ABCLoader):
                 # @20250731 只有 ExtractTool 正常运行、指定的 HeaderParser 都正常解析到了帧头才算是一次正确的解析
                 h264_file_result["metainfo"]["is_parsed_success"] = len(parsed_headers) > 0 and all(
                     len(parsed_headers[k]) > 0 for k in parsed_headers)
+                # @20250731 对于 ExtractTool 正常运行（有原始的 mp4 + 帧头 json 文件），但是帧头解析出错
+                # 可以通过 ignore_error_when_parse_failed 参数来强制覆写 is_parsed_success，使其依然可以通过后面的感知增强/问题回归
+                if self.ignore_error_when_parse_failed and not h264_file_result["metainfo"]["is_parsed_success"]:
+                    h264_file_result["metainfo"]["is_parsed_success"] = True
             except json.JSONDecodeError as e:
                 logger.error(f"[Loader/Decode] Error decoding JSON from {output_json_path}")
                 h264_file_result["metainfo"]["is_parsed_success"] = False
                 json_data = {}
-            # @20250731 对于 ExtractTool 正常运行（有原始的 mp4 + 帧头 json 文件），但是帧头解析出错
-            # 可以通过 ignore_error_when_parse_failed 参数来强制覆写 is_parsed_success，使其依然可以通过后面的感知增强/问题回归
-            if self.ignore_error_when_parse_failed and not h264_file_result["metainfo"]["is_parsed_success"]:
-                h264_file_result["metainfo"]["is_parsed_success"] = True
         else:
             logger.error(f"[Loader/Decode] Error decoding video from {file}")
             h264_file_result["metainfo"]["is_parsed_success"] = False

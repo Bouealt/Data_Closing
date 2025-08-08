@@ -55,8 +55,28 @@ class SimpleRunner(ABCRunner):
 
     def setup(self):
         super().setup()
-        self._worker_pool = mp.Pool(self._workers)
+        # 移除进程池的创建，因为 SimpleRunner 不使用多进程
+        # self._worker_pool = mp.Pool(self._workers)
         self._is_setup = True
+
+    def __del__(self):
+        """析构函数，确保资源被正确清理"""
+        try:
+            if hasattr(self, '_worker_pool') and self._worker_pool is not None:
+                self._worker_pool.close()
+                self._worker_pool.join()
+        except Exception as e:
+            logger.warning(f"Error during worker pool cleanup: {e}")
+
+    def cleanup(self):
+        """显式清理资源"""
+        try:
+            if hasattr(self, '_worker_pool') and self._worker_pool is not None:
+                self._worker_pool.close()
+                self._worker_pool.join()
+                self._worker_pool = None
+        except Exception as e:
+            logger.warning(f"Error during worker pool cleanup: {e}")
 
     @staticmethod
     def apply_filter(filter: ABCFilter, data: Dict[str, Any]) -> Dict[str, Any]:
