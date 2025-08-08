@@ -51,12 +51,16 @@ if __name__ == "__main__":
         assert "runner" in config, "Runner is not defined in the config file"
     runner_cfg = config["runner"]
 
-    # 覆写 worker 参数并打印日志
-    if args.workers != runner_cfg.get("workers", None):
+    # 覆写 worker 参数并打印日志 - 只有明确指定命令行参数时才覆盖配置文件
+    if args.workers is not None:
         old_workers = runner_cfg.get("workers", None)
         runner_cfg["workers"] = args.workers
         logger.info(
             f"[参数覆盖] 使用命令行参数 -w/--workers 覆盖配置文件中的 workers 字段: {old_workers} -> {args.workers}")
+    else:
+        if runner_cfg.get("workers", None) is None:
+            runner_cfg["workers"] = 1  # 确保 runner_cfg 中有 workers 字段
+            logger.info(f"[配置使用] 配置文件中未指定 workers 字段，使用默认值: {runner_cfg['workers']}")
 
     runner: ABCRunner = build_runner(runner_cfg)
     try:
