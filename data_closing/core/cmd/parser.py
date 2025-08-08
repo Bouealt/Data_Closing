@@ -7,7 +7,7 @@ def parse_args():
         "--config", "-c", type=str, required=True, help="Path to the configuration file"
     )
     parser.add_argument(
-        "--workers", "-w", type=int, default=4, help="Number of workers"
+        "--workers", "-w", type=int, help="Number of workers (覆盖配置文件中的设置)"
     )
     args = parser.parse_args()
     return args
