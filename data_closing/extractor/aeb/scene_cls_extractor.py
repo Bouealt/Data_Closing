@@ -3,6 +3,7 @@ import tqdm
 import torch
 import numpy as np
 from typing import Dict, Optional
+from loguru import logger
 
 from .scene_cls_model.model import ClassifyNet_brach1
 from ..abc_extractor import ABCExtractor
